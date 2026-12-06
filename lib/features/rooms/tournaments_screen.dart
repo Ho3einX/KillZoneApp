@@ -50,7 +50,7 @@ class _TournamentsScreenState extends ConsumerState<TournamentsScreen> {
                 slivers: [
                   PagedSliverList<Room>(
                     controller: _paged,
-                    separator: 14,
+                    separator: 28,
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
                     empty: const EmptyView(
                       icon: FLucideIcons.medal,

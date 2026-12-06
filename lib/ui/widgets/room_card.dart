@@ -168,81 +168,118 @@ class RoomCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final winners = room.projection.rows.length;
-    return GlassCard(
-      padding: EdgeInsets.zero,
-      onTap: onOpen,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          RoomBanner(room: room),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Semantics(
+      button: true,
+      label: room.displayName,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onOpen,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(KzRadius.card),
+              child: SizedBox(
+                height: 150,
+                child: ServerImage(
+                  fileId: room.imageFileId,
+                  fallbackAsset: RoomArt.assetFor(gameType: room.gameType, teamFormat: room.teamFormat),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
               children: [
-                Text(
-                  roomTagline(room),
-                  textDirection: TextDirection.ltr,
-                  textAlign: TextAlign.right,
-                  style: KzText.latinMono.copyWith(color: KzColors.textMuted),
+                Expanded(
+                  child: Text(
+                    room.displayName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: KzText.headline.copyWith(fontSize: 17, fontWeight: FontWeight.w800),
+                  ),
                 ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    const Icon(FLucideIcons.calendar, size: 14, color: KzColors.textMuted),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(roomSchedule(room), style: KzText.small.copyWith(color: KzColors.text)),
-                    ),
-                  ],
+                const SizedBox(width: 8),
+                StatusPill(label: room.statusLabel, color: roomStatusColor(room.status)),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                const Icon(FLucideIcons.crosshair, size: 14, color: KzColors.blueSky),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    '${room.gameTypeLabel} · ${room.teamFormatLabel}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: KzText.small.copyWith(color: KzColors.text),
+                  ),
                 ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: MoneyTile(
-                        icon: FLucideIcons.trophy,
-                        gold: true,
-                        caption: winners > 0
-                            ? 'جایزه · برای ${Fa.digits(winners)} نفر'
-                            : (room.hasPrize ? room.payoutModelLabel : 'جایزه'),
-                        value: room.hasPrize ? Fa.toman(room.prizePool) : 'بدون جایزه',
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: MoneyTile(
-                        icon: FLucideIcons.ticket,
-                        caption: 'هزینهٔ ورود',
-                        value: room.isFree ? 'رایگان' : Fa.toman(room.entryFee),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Text('ظرفیت', style: KzText.caption),
-                    const Spacer(),
-                    Text(
-                      '${Fa.digits(room.registeredCount)}/${Fa.digits(room.playerCapacity)}',
-                      style: KzText.caption.copyWith(color: KzColors.text, fontWeight: FontWeight.w700),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                CapacityBar(value: room.fillRatio),
-                const SizedBox(height: 12),
-                KzButton(
-                  label: room.isRegistered ? 'ورود به روم' : (room.isOpen ? 'عضویت' : 'مشاهده'),
-                  size: KzButtonSize.small,
-                  variant: room.isRegistered ? KzButtonVariant.success : KzButtonVariant.primary,
-                  onPressed: onOpen,
+                Text('${Fa.digits(room.freeSeats)} نفر باقی مانده', style: KzText.caption),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              roomTagline(room),
+              textDirection: TextDirection.ltr,
+              textAlign: TextAlign.right,
+              style: KzText.latinMono.copyWith(color: KzColors.textMuted),
+            ),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                const Icon(FLucideIcons.calendar, size: 14, color: KzColors.textMuted),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(roomSchedule(room), style: KzText.small.copyWith(color: KzColors.text)),
                 ),
               ],
             ),
-          ),
-        ],
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: MoneyTile(
+                    icon: FLucideIcons.trophy,
+                    gold: true,
+                    caption: winners > 0
+                        ? 'جایزه · برای ${Fa.digits(winners)} نفر'
+                        : (room.hasPrize ? room.payoutModelLabel : 'جایزه'),
+                    value: room.hasPrize ? Fa.toman(room.prizePool) : 'بدون جایزه',
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: MoneyTile(
+                    icon: FLucideIcons.ticket,
+                    caption: 'هزینهٔ ورود',
+                    value: room.isFree ? 'رایگان' : Fa.toman(room.entryFee),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Text('ظرفیت', style: KzText.caption),
+                const Spacer(),
+                Text(
+                  '${Fa.digits(room.registeredCount)}/${Fa.digits(room.playerCapacity)}',
+                  style: KzText.caption.copyWith(color: KzColors.text, fontWeight: FontWeight.w700),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            CapacityBar(value: room.fillRatio),
+            const SizedBox(height: 12),
+            KzButton(
+              label: room.isRegistered ? 'ورود به روم' : (room.isOpen ? 'عضویت' : 'مشاهده'),
+              size: KzButtonSize.small,
+              variant: room.isRegistered ? KzButtonVariant.success : KzButtonVariant.primary,
+              onPressed: onOpen,
+            ),
+          ],
+        ),
       ),
     );
   }

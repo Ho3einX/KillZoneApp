@@ -170,7 +170,7 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
             PagedSliverList<Room>(
               key: ObjectKey(_paged),
               controller: _paged,
-              separator: 14,
+              separator: 28,
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
               empty: const EmptyView(
                 title: 'رومی پیدا نشد',
