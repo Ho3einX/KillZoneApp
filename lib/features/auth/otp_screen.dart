@@ -210,16 +210,19 @@ class OtpInput extends StatelessWidget {
                 listenable: Listenable.merge([controller, focusNode]),
                 builder: (context, _) {
                   final text = controller.text;
-                  return Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      for (var i = 0; i < length; i++)
-                        _OtpBox(
-                          char: i < text.length ? Fa.digits(text[i]) : '',
-                          active: focusNode.hasFocus && i == text.length.clamp(0, length - 1),
-                          error: hasError,
-                        ),
-                    ],
+                  return FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (var i = 0; i < length; i++)
+                          _OtpBox(
+                            char: i < text.length ? Fa.digits(text[i]) : '',
+                            active: focusNode.hasFocus && i == text.length.clamp(0, length - 1),
+                            error: hasError,
+                          ),
+                      ],
+                    ),
                   );
                 },
               ),

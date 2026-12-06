@@ -198,16 +198,27 @@ class _ProfilePanel extends ConsumerWidget {
                             children: [
                               const Icon(FLucideIcons.copy, size: 12, color: KzColors.textMuted),
                               const SizedBox(width: 4),
-                              Text(codmUid, textDirection: TextDirection.ltr, style: KzText.caption),
+                              Flexible(
+                                child: Text(
+                                  codmUid,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textDirection: TextDirection.ltr,
+                                  style: KzText.caption,
+                                ),
+                              ),
                             ],
                           ),
                         ),
                       if (profile.rank != null)
                         Padding(
                           padding: const EdgeInsets.only(top: 4),
-                          child: StatusPill(
-                            label: '${profile.rank!.name} · ${Fa.number(profile.score)} امتیاز',
-                            color: KzColors.gold,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: StatusPill(
+                              label: '${profile.rank!.name} · ${Fa.number(profile.score)} امتیاز',
+                              color: KzColors.gold,
+                            ),
                           ),
                         ),
                     ],

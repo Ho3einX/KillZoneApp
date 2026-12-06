@@ -313,13 +313,15 @@ class _Stats extends StatelessWidget {
         value: rank?.pointsToNextTier == null ? '—' : Fa.number(rank!.pointsToNextTier!),
       ),
     ];
-    return GridView.count(
-      crossAxisCount: 2,
+    return GridView(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 8,
-      crossAxisSpacing: 8,
-      childAspectRatio: 1.9,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        mainAxisSpacing: 8,
+        crossAxisSpacing: 8,
+        mainAxisExtent: 94,
+      ),
       children: tiles,
     );
   }
