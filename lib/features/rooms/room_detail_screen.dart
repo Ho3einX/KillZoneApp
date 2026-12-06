@@ -54,7 +54,9 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
     if (!ok || _busy || !mounted) return;
     setState(() => _busy = true);
     try {
-      final res = await ref.read(roomsRepositoryProvider).register(room.id, idempotencyKey: _registerAction.keyFor({'room': room.id}));
+      final res = await ref
+          .read(roomsRepositoryProvider)
+          .register(room.id, idempotencyKey: _registerAction.keyFor({'room': room.id}));
       _registerAction.reset();
       if (!mounted) return;
       context.showSuccess(res.message);
@@ -83,7 +85,9 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
     if (!ok || _busy || !mounted) return;
     setState(() => _busy = true);
     try {
-      final res = await ref.read(roomsRepositoryProvider).leave(room.id, idempotencyKey: _leaveAction.keyFor({'room': room.id}));
+      final res = await ref
+          .read(roomsRepositoryProvider)
+          .leave(room.id, idempotencyKey: _leaveAction.keyFor({'room': room.id}));
       _leaveAction.reset();
       if (!mounted) return;
       context.showSuccess(res.message);
@@ -160,7 +164,11 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                                     const Icon(FLucideIcons.trophy, color: KzColors.link, size: 20),
                                     const SizedBox(width: 10),
                                     Expanded(child: Text('نتایج روم', style: KzText.bodyStrong)),
-                                    const DirectionalIcon(FLucideIcons.chevronRight, color: KzColors.textMuted, size: 18),
+                                    const DirectionalIcon(
+                                      FLucideIcons.chevronRight,
+                                      color: KzColors.textMuted,
+                                      size: 18,
+                                    ),
                                   ],
                                 ),
                               ),
@@ -199,18 +207,32 @@ class _Hero extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(roomTagline(room), textDirection: TextDirection.ltr, textAlign: TextAlign.right, style: KzText.latinMono.copyWith(color: KzColors.textMuted)),
+                Text(
+                  roomTagline(room),
+                  textDirection: TextDirection.ltr,
+                  textAlign: TextAlign.right,
+                  style: KzText.latinMono.copyWith(color: KzColors.textMuted),
+                ),
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    Expanded(child: _Tile(caption: 'هزینهٔ ورود', value: room.isFree ? 'رایگان' : Fa.toman(room.entryFee))),
-                    const SizedBox(width: 8),
                     Expanded(
-                      child: _Tile(caption: 'جایزه', value: room.hasPrize ? Fa.toman(room.prizePool) : 'ندارد', color: KzColors.gold),
+                      child: _Tile(caption: 'هزینهٔ ورود', value: room.isFree ? 'رایگان' : Fa.toman(room.entryFee)),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: _Tile(caption: 'ظرفیت', value: '${Fa.digits(room.registeredCount)}/${Fa.digits(room.playerCapacity)}'),
+                      child: _Tile(
+                        caption: 'جایزه',
+                        value: room.hasPrize ? Fa.toman(room.prizePool) : 'ندارد',
+                        color: KzColors.gold,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _Tile(
+                        caption: 'ظرفیت',
+                        value: '${Fa.digits(room.registeredCount)}/${Fa.digits(room.playerCapacity)}',
+                      ),
                     ),
                   ],
                 ),
@@ -245,7 +267,12 @@ class _Tile extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(caption, style: KzText.caption),
-          Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: KzText.small.copyWith(color: color, fontWeight: FontWeight.w800)),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: KzText.small.copyWith(color: color, fontWeight: FontWeight.w800),
+          ),
         ],
       ),
     );
@@ -277,7 +304,10 @@ class _RegistrationCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            _KeyValue(label: 'جایگاه', value: 'تیم ${Fa.digits(reg.slotNumber ?? 0)} · صندلی ${Fa.digits(reg.seatNumber ?? 0)}'),
+            _KeyValue(
+              label: 'جایگاه',
+              value: 'تیم ${Fa.digits(reg.slotNumber ?? 0)} · صندلی ${Fa.digits(reg.seatNumber ?? 0)}',
+            ),
             _KeyValue(
               label: 'پرداخت',
               value: reg.entryFeePaid > 0 ? 'پرداخت‌شده · ${Fa.toman(reg.entryFeePaid)}' : 'رایگان',
@@ -285,7 +315,13 @@ class _RegistrationCard extends StatelessWidget {
             ),
             if (room.refundPolicy.leaveAllowed && (room.status == 'open' || room.status == 'full')) ...[
               const SizedBox(height: 10),
-              KzButton(label: 'لغو ثبت‌نام', variant: KzButtonVariant.danger, size: KzButtonSize.small, loading: busy, onPressed: onLeave),
+              KzButton(
+                label: 'لغو ثبت‌نام',
+                variant: KzButtonVariant.danger,
+                size: KzButtonSize.small,
+                loading: busy,
+                onPressed: onLeave,
+              ),
             ],
           ],
         ),
@@ -353,7 +389,12 @@ class _Section extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(children: [Expanded(child: Text(title, style: KzText.section)), ?trailing]),
+          Row(
+            children: [
+              Expanded(child: Text(title, style: KzText.section)),
+              ?trailing,
+            ],
+          ),
           const SizedBox(height: 8),
           ...children,
         ],
@@ -420,15 +461,26 @@ class _Prizes extends StatelessWidget {
                 children: [
                   _Medal(position: row.position),
                   const SizedBox(width: 10),
-                  Text(row.label == 'place' ? 'رتبهٔ ${Fa.digits(row.position)}' : 'رتبهٔ کیل ${Fa.digits(row.position)}', style: KzText.body),
+                  Text(
+                    row.label == 'place' ? 'رتبهٔ ${Fa.digits(row.position)}' : 'رتبهٔ کیل ${Fa.digits(row.position)}',
+                    style: KzText.body,
+                  ),
                   const Spacer(),
-                  Text(Fa.toman(row.atFull), style: KzText.body.copyWith(color: KzColors.gold, fontWeight: FontWeight.w800)),
+                  Text(
+                    Fa.toman(row.atFull),
+                    style: KzText.body.copyWith(color: KzColors.gold, fontWeight: FontWeight.w800),
+                  ),
                 ],
               ),
             ),
           ),
         if (p.perKillAmount != null && p.perKillAmount! > 0)
-          _KeyValue(icon: FLucideIcons.crosshair, label: 'جایزهٔ هر کیل', value: Fa.toman(p.perKillAmount!), color: KzColors.gold),
+          _KeyValue(
+            icon: FLucideIcons.crosshair,
+            label: 'جایزهٔ هر کیل',
+            value: Fa.toman(p.perKillAmount!),
+            color: KzColors.gold,
+          ),
         _KeyValue(label: 'مبلغ قابل توزیع فعلی', value: Fa.toman(p.distributableAtCurrent)),
         const SizedBox(height: 4),
         Text(p.note, style: KzText.caption),
@@ -455,7 +507,10 @@ class _Medal extends StatelessWidget {
       height: 26,
       alignment: Alignment.center,
       decoration: BoxDecoration(shape: BoxShape.circle, gradient: gradient),
-      child: Text(Fa.digits(position), style: KzText.small.copyWith(color: const Color(0xFF1A1206), fontWeight: FontWeight.w800, height: 1.1)),
+      child: Text(
+        Fa.digits(position),
+        style: KzText.small.copyWith(color: const Color(0xFF1A1206), fontWeight: FontWeight.w800, height: 1.1),
+      ),
     );
   }
 }
@@ -478,7 +533,10 @@ class _Schedule extends StatelessWidget {
       title: 'زمان‌بندی (به وقت تهران)',
       children: [
         if (rows.every((r) => r.$2 == null))
-          Text(room.startMode == 'manual' ? 'زمان شروع توسط مدیر اعلام می‌شود.' : 'زمان‌بندی هنوز اعلام نشده است.', style: KzText.small)
+          Text(
+            room.startMode == 'manual' ? 'زمان شروع توسط مدیر اعلام می‌شود.' : 'زمان‌بندی هنوز اعلام نشده است.',
+            style: KzText.small,
+          )
         else
           for (final (label, at) in rows)
             if (at != null)
@@ -498,7 +556,10 @@ class _Schedule extends StatelessWidget {
                     const SizedBox(width: 10),
                     Text(label, style: KzText.body),
                     const Spacer(),
-                    Text('${Fa.shortDate(at)} — ${Fa.time(at)}', style: KzText.body.copyWith(fontWeight: FontWeight.w700)),
+                    Text(
+                      '${Fa.shortDate(at)} — ${Fa.time(at)}',
+                      style: KzText.body.copyWith(fontWeight: FontWeight.w700),
+                    ),
                   ],
                 ),
               ),
@@ -530,8 +591,18 @@ class _RefundPolicyCard extends StatelessWidget {
         if (room.registrationDeadline != null)
           _KeyValue(icon: FLucideIcons.clock, label: 'مهلت لغو', value: Fa.dateTime(room.registrationDeadline)),
         if (!room.isFree) ...[
-          _KeyValue(icon: FLucideIcons.rotateCcw, label: 'مبلغ قابل بازگشت', value: Fa.toman(refund), color: KzColors.mint),
-          _KeyValue(icon: FLucideIcons.minus, label: 'مبلغ کسرشونده', value: Fa.toman(room.entryFee - refund), color: KzColors.redLight),
+          _KeyValue(
+            icon: FLucideIcons.rotateCcw,
+            label: 'مبلغ قابل بازگشت',
+            value: Fa.toman(refund),
+            color: KzColors.mint,
+          ),
+          _KeyValue(
+            icon: FLucideIcons.minus,
+            label: 'مبلغ کسرشونده',
+            value: Fa.toman(room.entryFee - refund),
+            color: KzColors.redLight,
+          ),
           _KeyValue(icon: FLucideIcons.percent, label: 'کارمزد پلتفرم', value: Fa.percentFromBps(room.platformFeeBps)),
         ],
         _KeyValue(
@@ -554,11 +625,9 @@ class _TextCard extends StatelessWidget {
     return _Section(
       title: 'توضیحات و قوانین روم',
       children: [
-        if ((room.description ?? '').isNotEmpty) Text(room.description!, style: KzText.bodyRegular.copyWith(color: KzColors.text)),
-        if ((room.rules ?? '').isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Text(room.rules!, style: KzText.bodyRegular),
-        ],
+        if ((room.description ?? '').isNotEmpty)
+          Text(room.description!, style: KzText.bodyRegular.copyWith(color: KzColors.text)),
+        if ((room.rules ?? '').isNotEmpty) ...[const SizedBox(height: 8), Text(room.rules!, style: KzText.bodyRegular)],
       ],
     );
   }

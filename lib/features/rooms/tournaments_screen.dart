@@ -57,7 +57,8 @@ class _TournamentsScreenState extends ConsumerState<TournamentsScreen> {
                       title: 'تورنمنتی در حال حاضر نیست',
                       message: 'تورنمنت‌های جدید پس از انتشار اینجا نمایش داده می‌شوند.',
                     ),
-                    itemBuilder: (context, room, _) => RoomCard(room: room, onOpen: () => context.push('/room/${room.id}')),
+                    itemBuilder: (context, room, _) =>
+                        RoomCard(room: room, onOpen: () => context.push('/room/${room.id}')),
                   ),
                 ],
               ),

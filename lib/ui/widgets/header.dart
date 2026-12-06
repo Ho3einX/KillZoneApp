@@ -82,7 +82,13 @@ class BrandHeader extends StatelessWidget {
 }
 
 class SectionTitle extends StatelessWidget {
-  const SectionTitle(this.title, {super.key, this.dotColor, this.trailing, this.padding = const EdgeInsets.fromLTRB(16, 20, 16, 10)});
+  const SectionTitle(
+    this.title, {
+    super.key,
+    this.dotColor,
+    this.trailing,
+    this.padding = const EdgeInsets.fromLTRB(16, 20, 16, 10),
+  });
 
   final String title;
   final Color? dotColor;
@@ -96,7 +102,11 @@ class SectionTitle extends StatelessWidget {
       child: Row(
         children: [
           if (dotColor != null) ...[
-            Container(width: 7, height: 7, decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle)),
+            Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+            ),
             const SizedBox(width: 8),
           ],
           Expanded(child: Text(title, style: KzText.section)),

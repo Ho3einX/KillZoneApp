@@ -62,7 +62,14 @@ class AuthInterceptor extends Interceptor {
         tokens = await refresh(tokens);
       } on ApiException catch (e) {
         if (e.kind == ApiErrorKind.unauthorized) {
-          return handler.reject(DioException(requestOptions: options, response: _syntheticResponse(options, e), type: DioExceptionType.badResponse, error: e));
+          return handler.reject(
+            DioException(
+              requestOptions: options,
+              response: _syntheticResponse(options, e),
+              type: DioExceptionType.badResponse,
+              error: e,
+            ),
+          );
         }
       }
     }
@@ -97,7 +104,9 @@ class AuthInterceptor extends Interceptor {
     } on DioException catch (e) {
       return handler.next(e);
     } on ApiException catch (e) {
-      return handler.next(DioException(requestOptions: options, response: response, type: DioExceptionType.badResponse, error: e));
+      return handler.next(
+        DioException(requestOptions: options, response: response, type: DioExceptionType.badResponse, error: e),
+      );
     }
   }
 
@@ -125,7 +134,9 @@ class AuthInterceptor extends Interceptor {
         onSessionExpired(error);
         throw error;
       }
-      if (e.type == DioExceptionType.connectionTimeout || e.type == DioExceptionType.receiveTimeout || e.type == DioExceptionType.sendTimeout) {
+      if (e.type == DioExceptionType.connectionTimeout ||
+          e.type == DioExceptionType.receiveTimeout ||
+          e.type == DioExceptionType.sendTimeout) {
         throw ApiException.timeout();
       }
       throw ApiException.network();
@@ -141,14 +152,25 @@ class AuthInterceptor extends Interceptor {
     try {
       return ApiEnvelope.fromJson(response.data).toException(statusCode: response.statusCode);
     } on ApiException {
-      return ApiException(kind: ApiErrorKind.unauthorized, message: 'نشست شما به پایان رسید. لطفاً دوباره وارد شوید.', statusCode: response.statusCode);
+      return ApiException(
+        kind: ApiErrorKind.unauthorized,
+        message: 'نشست شما به پایان رسید. لطفاً دوباره وارد شوید.',
+        statusCode: response.statusCode,
+      );
     }
   }
 
   Response<Object?> _syntheticResponse(RequestOptions options, ApiException e) => Response<Object?>(
     requestOptions: options,
     statusCode: 401,
-    data: {'success': false, 'message': e.message, 'data': null, 'errors': null, 'code': e.code, 'request_id': e.requestId},
+    data: {
+      'success': false,
+      'message': e.message,
+      'data': null,
+      'errors': null,
+      'code': e.code,
+      'request_id': e.requestId,
+    },
   );
 
   static String? _codeOf(Object? data) => asStringOrNull(asMapOrNull(data)?['code']);

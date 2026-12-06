@@ -32,7 +32,8 @@ IconData notificationIcon(String type) {
   if (type.contains('team') || type.contains('invitation')) return FLucideIcons.users;
   if (type.contains('prize') || type.contains('result')) return FLucideIcons.trophy;
   if (type.contains('ticket')) return FLucideIcons.lifeBuoy;
-  if (type.contains('deposit') || type.contains('withdraw') || type.contains('wallet') || type.contains('fee')) return FLucideIcons.wallet;
+  const money = ['deposit', 'withdraw', 'wallet', 'fee'];
+  if (money.any(type.contains)) return FLucideIcons.wallet;
   if (type.contains('room')) return FLucideIcons.swords;
   return FLucideIcons.bell;
 }
@@ -181,8 +182,15 @@ class _NotificationTile extends StatelessWidget {
           Container(
             width: 36,
             height: 36,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: unread ? const Color(0x330E58FA) : const Color(0x14FFFFFF)),
-            child: Icon(notificationIcon(notification.type), size: 18, color: unread ? KzColors.link : KzColors.textMuted),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: unread ? const Color(0x330E58FA) : const Color(0x14FFFFFF),
+            ),
+            child: Icon(
+              notificationIcon(notification.type),
+              size: 18,
+              color: unread ? KzColors.link : KzColors.textMuted,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(

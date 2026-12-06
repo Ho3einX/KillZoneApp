@@ -60,11 +60,8 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.listen(sessionProvider.select((s) => s.status), (_, next) => status.value = next);
   ref.onDispose(status.dispose);
 
-  GoRoute page(String path, Widget Function(GoRouterState state) builder) => GoRoute(
-    path: path,
-    parentNavigatorKey: rootNavigatorKey,
-    builder: (context, state) => builder(state),
-  );
+  GoRoute page(String path, Widget Function(GoRouterState state) builder) =>
+      GoRoute(path: path, parentNavigatorKey: rootNavigatorKey, builder: (context, state) => builder(state));
 
   final router = GoRouter(
     navigatorKey: rootNavigatorKey,
@@ -79,12 +76,24 @@ final routerProvider = Provider<GoRouter>((ref) {
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(shell: shell),
         branches: [
-          StatefulShellBranch(routes: [GoRoute(path: '/home', builder: (_, _) => const HomeScreen())]),
-          StatefulShellBranch(routes: [GoRoute(path: '/rooms', builder: (_, _) => const RoomsScreen())]),
-          StatefulShellBranch(routes: [GoRoute(path: '/leaderboard', builder: (_, _) => const LeaderboardScreen())]),
-          StatefulShellBranch(routes: [GoRoute(path: '/wallet', builder: (_, _) => const WalletScreen())]),
-          StatefulShellBranch(routes: [GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen())]),
-          StatefulShellBranch(routes: [GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen())]),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/home', builder: (_, _) => const HomeScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/rooms', builder: (_, _) => const RoomsScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/leaderboard', builder: (_, _) => const LeaderboardScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/wallet', builder: (_, _) => const WalletScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen())],
+          ),
         ],
       ),
       page('/room/:id', (s) => RoomDetailScreen(roomId: s.pathParameters['id']!)),

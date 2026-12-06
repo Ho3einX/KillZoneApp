@@ -21,7 +21,9 @@ import '../../ui/widgets/states.dart';
 import '../home/brand_bar.dart';
 import 'teams_screen.dart';
 
-final teamProvider = FutureProvider.autoDispose.family<Team, String>((ref, id) => ref.watch(teamsRepositoryProvider).team(id));
+final teamProvider = FutureProvider.autoDispose.family<Team, String>(
+  (ref, id) => ref.watch(teamsRepositoryProvider).team(id),
+);
 
 final joinRequestsProvider = FutureProvider.autoDispose.family<List<TeamRequest>, String>(
   (ref, id) => ref.watch(teamsRepositoryProvider).joinRequests(id),
@@ -95,8 +97,16 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
           const SizedBox(height: 14),
           MenuGroup(
             items: [
-              MenuItem(icon: FLucideIcons.user, label: 'مشاهدهٔ پروفایل', onTap: () => Navigator.of(context).pop('profile')),
-              MenuItem(icon: FLucideIcons.star, label: 'انتقال سرگروهی', onTap: () => Navigator.of(context).pop('leader')),
+              MenuItem(
+                icon: FLucideIcons.user,
+                label: 'مشاهدهٔ پروفایل',
+                onTap: () => Navigator.of(context).pop('profile'),
+              ),
+              MenuItem(
+                icon: FLucideIcons.star,
+                label: 'انتقال سرگروهی',
+                onTap: () => Navigator.of(context).pop('leader'),
+              ),
               MenuItem(
                 icon: FLucideIcons.userMinus,
                 label: 'حذف از تیم',
@@ -137,7 +147,8 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
     final ok = await confirmAction(
       context,
       title: 'خروج از تیم',
-      message: 'از تیم ${team.name} خارج می‌شوید. اگر قانون تیم نیاز به تأیید داشته باشد، درخواست برای سرگروه ارسال می‌شود.',
+      message:
+          'از تیم ${team.name} خارج می‌شوید. اگر قانون تیم نیاز به تأیید داشته باشد، درخواست برای سرگروه ارسال می‌شود.',
       confirmLabel: 'خروج',
       destructive: true,
     );
@@ -162,7 +173,11 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
           KzHeader(
             title: 'مدیریت تیم',
             actions: [
-              GlassCircleButton(semanticLabel: 'به‌روزرسانی', icon: const Icon(FLucideIcons.refreshCw), onPressed: _refresh),
+              GlassCircleButton(
+                semanticLabel: 'به‌روزرسانی',
+                icon: const Icon(FLucideIcons.refreshCw),
+                onPressed: _refresh,
+              ),
             ],
           ),
           Expanded(
@@ -335,7 +350,12 @@ class _TeamHero extends StatelessWidget {
 }
 
 class _InviteCodeCard extends StatelessWidget {
-  const _InviteCodeCard({required this.code, required this.canRegenerate, required this.busy, required this.onRegenerate});
+  const _InviteCodeCard({
+    required this.code,
+    required this.canRegenerate,
+    required this.busy,
+    required this.onRegenerate,
+  });
 
   final String code;
   final bool canRegenerate;
@@ -409,7 +429,12 @@ class _MemberTile extends StatelessWidget {
                 Row(
                   children: [
                     Flexible(
-                      child: Text(member.displayName, style: KzText.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      child: Text(
+                        member.displayName,
+                        style: KzText.bodyStrong,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                     if (member.isLeader) ...[
                       const SizedBox(width: 6),
@@ -417,10 +442,7 @@ class _MemberTile extends StatelessWidget {
                     ],
                   ],
                 ),
-                Text(
-                  member.roleLabel,
-                  style: KzText.small.copyWith(color: member.isLeader ? KzColors.gold : null),
-                ),
+                Text(member.roleLabel, style: KzText.small.copyWith(color: member.isLeader ? KzColors.gold : null)),
               ],
             ),
           ),
@@ -526,7 +548,12 @@ class _RequestTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(request.user.displayName, style: KzText.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(
+                      request.user.displayName,
+                      style: KzText.bodyStrong,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     Text(Fa.relative(request.createdAt), style: KzText.caption),
                   ],
                 ),

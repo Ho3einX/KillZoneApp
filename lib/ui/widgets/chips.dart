@@ -94,7 +94,13 @@ class KzChoiceChip extends StatelessWidget {
 }
 
 class ChipBar<T> extends StatelessWidget {
-  const ChipBar({super.key, required this.options, required this.selected, required this.onChanged, this.padding = const EdgeInsets.symmetric(horizontal: 16)});
+  const ChipBar({
+    super.key,
+    required this.options,
+    required this.selected,
+    required this.onChanged,
+    this.padding = const EdgeInsets.symmetric(horizontal: 16),
+  });
 
   final List<(T, String)> options;
   final T selected;
@@ -141,9 +147,16 @@ class StatusPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(width: 6, height: 6, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
           const SizedBox(width: 6),
-          Text(label, style: KzText.caption.copyWith(color: KzColors.text, fontWeight: FontWeight.w500, height: 1.2)),
+          Text(
+            label,
+            style: KzText.caption.copyWith(color: KzColors.text, fontWeight: FontWeight.w500, height: 1.2),
+          ),
         ],
       ),
     );

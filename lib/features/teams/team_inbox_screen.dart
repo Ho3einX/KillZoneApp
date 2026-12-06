@@ -57,7 +57,9 @@ class _TeamInboxScreenState extends ConsumerState<TeamInboxScreen> {
 
   Future<void> _accept(RoomInvitation inv) async {
     if (_busy.contains(inv.id)) return;
-    final fee = inv.roomIsFree ? 'این روم رایگان است.' : 'ورودیهٔ ${Fa.toman(inv.roomEntryFee)} از کیف پول شما کسر می‌شود.';
+    final fee = inv.roomIsFree
+        ? 'این روم رایگان است.'
+        : 'ورودیهٔ ${Fa.toman(inv.roomEntryFee)} از کیف پول شما کسر می‌شود.';
     final ok = await confirmAction(
       context,
       title: 'پذیرش دعوت',

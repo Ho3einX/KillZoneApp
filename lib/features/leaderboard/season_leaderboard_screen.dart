@@ -33,7 +33,13 @@ class _SeasonLeaderboardScreenState extends ConsumerState<SeasonLeaderboardScree
     _paged = PagedController<LeaderboardEntry>((page, _) async {
       final board = await repo.seasonLeaderboard(widget.seasonId, page: page);
       if (mounted && _season == null) setState(() => _season = board.season);
-      return Paginated(items: board.items, page: board.page, perPage: 30, total: 0, totalPages: board.hasMore ? board.page + 1 : board.page);
+      return Paginated(
+        items: board.items,
+        page: board.page,
+        perPage: 30,
+        total: 0,
+        totalPages: board.hasMore ? board.page + 1 : board.page,
+      );
     })..refresh();
   }
 

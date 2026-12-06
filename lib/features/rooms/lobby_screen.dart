@@ -97,7 +97,12 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
     if (!ok) return;
     final body = {'room': room.id, 'slot': slot.slotNumber, 'seat': seat.seatNumber};
     await _run(
-      () async => (await repo.register(room.id, slot: slot.slotNumber, seat: seat.seatNumber, idempotencyKey: _register.keyFor(body))).message,
+      () async => (await repo.register(
+        room.id,
+        slot: slot.slotNumber,
+        seat: seat.seatNumber,
+        idempotencyKey: _register.keyFor(body),
+      )).message,
       idem: _register,
     );
   }
@@ -112,7 +117,10 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
     );
     if (!ok) return;
     final repo = ref.read(roomsRepositoryProvider);
-    await _run(() async => (await repo.leave(room.id, idempotencyKey: _leave.keyFor({'room': room.id}))).message, idem: _leave);
+    await _run(
+      () async => (await repo.leave(room.id, idempotencyKey: _leave.keyFor({'room': room.id}))).message,
+      idem: _leave,
+    );
   }
 
   Future<void> _registerTeam(Room room, Slot slot) async {
@@ -131,7 +139,12 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
     final repo = ref.read(roomsRepositoryProvider);
     final body = {'room': room.id, 'team': team.id, 'slot': slot.slotNumber};
     await _run(
-      () => repo.registerTeam(room.id, teamId: team.id, slot: slot.slotNumber, idempotencyKey: _teamRegistration.keyFor(body)),
+      () => repo.registerTeam(
+        room.id,
+        teamId: team.id,
+        slot: slot.slotNumber,
+        idempotencyKey: _teamRegistration.keyFor(body),
+      ),
       idem: _teamRegistration,
     );
   }
@@ -172,7 +185,12 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
                 const KzBackButton(),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(roomValue?.displayName ?? 'لابی روم', maxLines: 1, overflow: TextOverflow.ellipsis, style: KzText.headline),
+                  child: Text(
+                    roomValue?.displayName ?? 'لابی روم',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: KzText.headline,
+                  ),
                 ),
                 if (roomValue != null && roomValue.isRegistered && roomValue.refundPolicy.leaveAllowed)
                   GlassCircleButton(
@@ -213,7 +231,9 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
                         onRetry: _reload,
                         data: (s) => [
                           if (s.slots.isEmpty)
-                            const SliverToBoxAdapter(child: EmptyView(title: 'جایگاهی تعریف نشده است', icon: FLucideIcons.layoutGrid))
+                            const SliverToBoxAdapter(
+                              child: EmptyView(title: 'جایگاهی تعریف نشده است', icon: FLucideIcons.layoutGrid),
+                            )
                           else if (s.slots.length == 2 && room.isTeamFormat)
                             SliverToBoxAdapter(
                               child: _VersusLayout(
@@ -240,7 +260,8 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
                                   myId: myId,
                                   locked: s.movementLocked,
                                   onSeat: (seat) => _onSeat(room, s, s.slots[i], seat),
-                                  onRegisterTeam: room.isTeamFormat && room.isOpen && !room.isRegistered && s.slots[i].isEmpty
+                                  onRegisterTeam:
+                                      room.isTeamFormat && room.isOpen && !room.isRegistered && s.slots[i].isEmpty
                                       ? () => _registerTeam(room, s.slots[i])
                                       : null,
                                 ),
@@ -332,7 +353,10 @@ class _MyStatus extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text('جایگاه', style: KzText.small),
                 const Spacer(),
-                Text('تیم ${Fa.digits(reg.slotNumber ?? 0)} · صندلی ${Fa.digits(reg.seatNumber ?? 0)}', style: KzText.bodyStrong),
+                Text(
+                  'تیم ${Fa.digits(reg.slotNumber ?? 0)} · صندلی ${Fa.digits(reg.seatNumber ?? 0)}',
+                  style: KzText.bodyStrong,
+                ),
               ],
             ),
             const SizedBox(height: 6),
@@ -350,7 +374,13 @@ class _MyStatus extends StatelessWidget {
             ),
             if (onInvite != null) ...[
               const SizedBox(height: 12),
-              KzButton(label: 'دعوت هم‌تیمی به این روم', icon: FLucideIcons.userPlus, size: KzButtonSize.small, loading: busy, onPressed: onInvite),
+              KzButton(
+                label: 'دعوت هم‌تیمی به این روم',
+                icon: FLucideIcons.userPlus,
+                size: KzButtonSize.small,
+                loading: busy,
+                onPressed: onInvite,
+              ),
             ],
           ],
         ),
@@ -360,7 +390,14 @@ class _MyStatus extends StatelessWidget {
 }
 
 class _SlotCard extends StatelessWidget {
-  const _SlotCard({required this.room, required this.slot, required this.myId, required this.locked, required this.onSeat, this.onRegisterTeam});
+  const _SlotCard({
+    required this.room,
+    required this.slot,
+    required this.myId,
+    required this.locked,
+    required this.onSeat,
+    this.onRegisterTeam,
+  });
 
   final Room room;
   final Slot slot;
@@ -383,14 +420,21 @@ class _SlotCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  slot.teamName ?? (room.isTeamFormat ? 'تیم ${Fa.digits(slot.slotNumber)}' : 'جایگاه ${Fa.digits(slot.slotNumber)}'),
+                  slot.teamName ??
+                      (room.isTeamFormat
+                          ? 'تیم ${Fa.digits(slot.slotNumber)}'
+                          : 'جایگاه ${Fa.digits(slot.slotNumber)}'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: KzText.small.copyWith(color: KzColors.text, fontWeight: FontWeight.w700),
                 ),
               ),
               if (room.isTeamFormat)
-                Text('TM | ${slot.slotNumber}', textDirection: TextDirection.ltr, style: KzText.latinMono.copyWith(fontSize: 10, color: KzColors.textMuted)),
+                Text(
+                  'TM | ${slot.slotNumber}',
+                  textDirection: TextDirection.ltr,
+                  style: KzText.latinMono.copyWith(fontSize: 10, color: KzColors.textMuted),
+                ),
             ],
           ),
           const Spacer(),
@@ -398,7 +442,14 @@ class _SlotCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               for (final seat in slot.seats)
-                Expanded(child: _SeatView(seat: seat, isMe: seat.player?.id == myId, tappable: !seat.occupied && !locked, onTap: () => onSeat(seat))),
+                Expanded(
+                  child: _SeatView(
+                    seat: seat,
+                    isMe: seat.player?.id == myId,
+                    tappable: !seat.occupied && !locked,
+                    onTap: () => onSeat(seat),
+                  ),
+                ),
             ],
           ),
           const Spacer(),
@@ -408,7 +459,10 @@ class _SlotCard extends StatelessWidget {
             Center(
               child: Text(
                 slot.isFull ? 'تیم کامل' : '${Fa.digits(slot.seats.length - slot.occupiedCount)} جای خالی',
-                style: KzText.caption.copyWith(color: slot.isFull ? KzColors.mint : KzColors.textMuted, fontWeight: FontWeight.w600),
+                style: KzText.caption.copyWith(
+                  color: slot.isFull ? KzColors.mint : KzColors.textMuted,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
         ],
@@ -418,7 +472,13 @@ class _SlotCard extends StatelessWidget {
 }
 
 class _SeatView extends StatelessWidget {
-  const _SeatView({required this.seat, required this.isMe, required this.tappable, required this.onTap, this.size = 38});
+  const _SeatView({
+    required this.seat,
+    required this.isMe,
+    required this.tappable,
+    required this.onTap,
+    this.size = 38,
+  });
 
   final Seat seat;
   final bool isMe;
@@ -437,7 +497,12 @@ class _SeatView extends StatelessWidget {
           children: [
             KzAvatar(avatarKey: player.avatar, size: size, ringColor: isMe ? KzColors.blueSky : KzColors.mint),
             const SizedBox(height: 4),
-            Text(player.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: KzText.caption.copyWith(color: KzColors.text, fontSize: 9.5)),
+            Text(
+              player.displayName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: KzText.caption.copyWith(color: KzColors.text, fontSize: 9.5),
+            ),
           ],
         ),
       );
@@ -543,7 +608,11 @@ class _Legend extends StatelessWidget {
     Widget item(Color color, String label) => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
         const SizedBox(width: 6),
         Text(label, style: KzText.caption),
       ],

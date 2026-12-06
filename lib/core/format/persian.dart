@@ -61,7 +61,9 @@ abstract final class Fa {
   static String percentFromBps(int bps) {
     final whole = bps ~/ 100;
     final fraction = bps % 100;
-    final text = fraction == 0 ? '$whole' : '$whole.${fraction.toString().padLeft(2, '0').replaceAll(RegExp(r'0+$'), '')}';
+    final text = fraction == 0
+        ? '$whole'
+        : '$whole.${fraction.toString().padLeft(2, '0').replaceAll(RegExp(r'0+$'), '')}';
     return '٪${digits(text)}';
   }
 

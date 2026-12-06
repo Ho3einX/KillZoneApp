@@ -90,7 +90,9 @@ class BankCardState {
 
   factory BankCardState.fromJson(JsonMap json) => BankCardState(
     card: asMapOrNull(json['card']) == null ? null : MaskedCard.fromJson(asMap(json['card'])),
-    pendingChange: asMapOrNull(json['pending_change']) == null ? null : MaskedCard.fromJson(asMap(json['pending_change'])),
+    pendingChange: asMapOrNull(json['pending_change']) == null
+        ? null
+        : MaskedCard.fromJson(asMap(json['pending_change'])),
     reviewRequired: asBool(json['review_required_for_changes'], true),
     status: asStringOrNull(json['status']),
   );

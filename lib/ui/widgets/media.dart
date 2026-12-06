@@ -43,7 +43,10 @@ class KzAvatar extends StatelessWidget {
     if (!ring) return image;
     return Container(
       padding: const EdgeInsets.all(1.5),
-      decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: ringColor ?? const Color(0x59FFFFFF))),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: ringColor ?? const Color(0x59FFFFFF)),
+      ),
       child: image,
     );
   }
@@ -77,8 +80,16 @@ class FramedAvatar extends StatelessWidget {
 }
 
 abstract final class RoomArt {
-  static const _br = ['assets/images/banners/br_gold.webp', 'assets/images/banners/br_purple.webp', 'assets/images/banners/br_blue.webp'];
-  static const _mp = ['assets/images/banners/mp_grey.webp', 'assets/images/banners/mp_desert.webp', 'assets/images/banners/mp_skull.webp'];
+  static const _br = [
+    'assets/images/banners/br_gold.webp',
+    'assets/images/banners/br_purple.webp',
+    'assets/images/banners/br_blue.webp',
+  ];
+  static const _mp = [
+    'assets/images/banners/mp_grey.webp',
+    'assets/images/banners/mp_desert.webp',
+    'assets/images/banners/mp_skull.webp',
+  ];
 
   static String assetFor({required String gameType, required String teamFormat}) {
     final list = gameType == 'multiplayer' ? _mp : _br;

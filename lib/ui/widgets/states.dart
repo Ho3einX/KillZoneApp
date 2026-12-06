@@ -64,7 +64,13 @@ class MessageView extends StatelessWidget {
           ],
           if (actionLabel != null && onAction != null) ...[
             const SizedBox(height: 20),
-            KzButton(label: actionLabel!, onPressed: onAction, variant: KzButtonVariant.glass, size: KzButtonSize.small, expand: false),
+            KzButton(
+              label: actionLabel!,
+              onPressed: onAction,
+              variant: KzButtonVariant.glass,
+              size: KzButtonSize.small,
+              expand: false,
+            ),
           ],
         ],
       ),
@@ -73,7 +79,14 @@ class MessageView extends StatelessWidget {
 }
 
 class EmptyView extends StatelessWidget {
-  const EmptyView({super.key, required this.title, this.message, this.icon = FLucideIcons.inbox, this.actionLabel, this.onAction});
+  const EmptyView({
+    super.key,
+    required this.title,
+    this.message,
+    this.icon = FLucideIcons.inbox,
+    this.actionLabel,
+    this.onAction,
+  });
 
   final String title;
   final String? message;
@@ -120,7 +133,9 @@ class AsyncSliverBody<T> extends StatelessWidget {
       AsyncData(:final value) => SliverMainAxisGroup(slivers: data(value)),
       AsyncError(:final error) when !value.hasValue => SliverFillRemaining(
         hasScrollBody: false,
-        child: Center(child: ErrorView(error: error, onRetry: onRetry)),
+        child: Center(
+          child: ErrorView(error: error, onRetry: onRetry),
+        ),
       ),
       _ when value.hasValue => SliverMainAxisGroup(slivers: data(value.requireValue)),
       _ => const SliverFillRemaining(hasScrollBody: false, child: LoadingView()),

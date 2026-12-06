@@ -38,8 +38,15 @@ class AppNotification {
   final DeepLink? deepLink;
   final DateTime? createdAt;
 
-  AppNotification markRead() =>
-      AppNotification(id: id, type: type, title: title, body: body, read: true, deepLink: deepLink, createdAt: createdAt);
+  AppNotification markRead() => AppNotification(
+    id: id,
+    type: type,
+    title: title,
+    body: body,
+    read: true,
+    deepLink: deepLink,
+    createdAt: createdAt,
+  );
 }
 
 class UnreadCount {

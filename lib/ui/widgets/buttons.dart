@@ -52,7 +52,9 @@ class KzButton extends StatelessWidget {
         : Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Flexible(child: Text(label, style: textStyle, maxLines: 1, overflow: TextOverflow.ellipsis)),
+              Flexible(
+                child: Text(label, style: textStyle, maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
               if (icon != null) ...[
                 const SizedBox(width: 8),
                 Icon(icon, size: size == KzButtonSize.large ? 20 : 15, color: foreground),
@@ -109,7 +111,10 @@ class KzTextLink extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
         child: Text(
           label,
-          style: KzText.label.copyWith(color: onPressed == null ? KzColors.textFaint : color, fontWeight: FontWeight.w600),
+          style: KzText.label.copyWith(
+            color: onPressed == null ? KzColors.textFaint : color,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
     ),

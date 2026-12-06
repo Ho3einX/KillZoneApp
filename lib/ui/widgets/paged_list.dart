@@ -164,7 +164,13 @@ class _Footer<T> extends StatelessWidget {
           children: [
             Text(errorMessage(controller.error!), textAlign: TextAlign.center),
             const SizedBox(height: 8),
-            KzButton(label: 'تلاش دوباره', onPressed: controller.loadMore, variant: KzButtonVariant.glass, size: KzButtonSize.small, expand: false),
+            KzButton(
+              label: 'تلاش دوباره',
+              onPressed: controller.loadMore,
+              variant: KzButtonVariant.glass,
+              size: KzButtonSize.small,
+              expand: false,
+            ),
           ],
         ),
       );

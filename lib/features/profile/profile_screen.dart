@@ -63,20 +63,62 @@ class ProfileScreen extends ConsumerWidget {
                     children: [
                       _Hero(user: user, rank: rank.value),
                       const SizedBox(height: 12),
-                      _Stats(user: user, rank: rank.value, publicProfile: publicMe?.value, badges: badges.value?.length),
+                      _Stats(
+                        user: user,
+                        rank: rank.value,
+                        publicProfile: publicMe?.value,
+                        badges: badges.value?.length,
+                      ),
                       const SizedBox(height: 14),
                       MenuGroup(
                         items: [
-                          MenuItem(icon: FLucideIcons.swords, label: 'روم‌های فعال', onTap: () => context.push('/my-rooms')),
-                          MenuItem(icon: FLucideIcons.history, label: 'تاریخچهٔ بازی‌ها و امتیاز', onTap: () => context.push('/match-history')),
-                          MenuItem(icon: FLucideIcons.medal, label: 'تورنمنت‌ها', onTap: () => context.push('/tournaments')),
+                          MenuItem(
+                            icon: FLucideIcons.swords,
+                            label: 'روم‌های فعال',
+                            onTap: () => context.push('/my-rooms'),
+                          ),
+                          MenuItem(
+                            icon: FLucideIcons.history,
+                            label: 'تاریخچهٔ بازی‌ها و امتیاز',
+                            onTap: () => context.push('/match-history'),
+                          ),
+                          MenuItem(
+                            icon: FLucideIcons.medal,
+                            label: 'تورنمنت‌ها',
+                            onTap: () => context.push('/tournaments'),
+                          ),
                           MenuItem(icon: FLucideIcons.users, label: 'تیم‌های من', onTap: () => context.push('/teams')),
-                          MenuItem(icon: FLucideIcons.userPlus, label: 'دعوت‌های تیمی', badge: invites, onTap: () => context.push('/team-inbox')),
-                          MenuItem(icon: FLucideIcons.creditCard, label: 'کارت بانکی', onTap: () => context.push('/bank-card')),
-                          MenuItem(icon: FLucideIcons.lifeBuoy, label: 'پشتیبانی', onTap: () => context.push('/support')),
-                          MenuItem(icon: FLucideIcons.pencil, label: 'ویرایش پروفایل', onTap: () => context.push('/edit-profile')),
-                          MenuItem(icon: FLucideIcons.shield, label: 'حریم خصوصی', onTap: () => context.push('/privacy')),
-                          MenuItem(icon: FLucideIcons.settings, label: 'تنظیمات', onTap: () => context.push('/settings')),
+                          MenuItem(
+                            icon: FLucideIcons.userPlus,
+                            label: 'دعوت‌های تیمی',
+                            badge: invites,
+                            onTap: () => context.push('/team-inbox'),
+                          ),
+                          MenuItem(
+                            icon: FLucideIcons.creditCard,
+                            label: 'کارت بانکی',
+                            onTap: () => context.push('/bank-card'),
+                          ),
+                          MenuItem(
+                            icon: FLucideIcons.lifeBuoy,
+                            label: 'پشتیبانی',
+                            onTap: () => context.push('/support'),
+                          ),
+                          MenuItem(
+                            icon: FLucideIcons.pencil,
+                            label: 'ویرایش پروفایل',
+                            onTap: () => context.push('/edit-profile'),
+                          ),
+                          MenuItem(
+                            icon: FLucideIcons.shield,
+                            label: 'حریم خصوصی',
+                            onTap: () => context.push('/privacy'),
+                          ),
+                          MenuItem(
+                            icon: FLucideIcons.settings,
+                            label: 'تنظیمات',
+                            onTap: () => context.push('/settings'),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 14),
@@ -128,14 +170,27 @@ class _Hero extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Text('KILLZONE', textDirection: TextDirection.ltr, style: KzText.latinMono.copyWith(color: KzColors.textMuted, letterSpacing: 2)),
+                        Text(
+                          'KILLZONE',
+                          textDirection: TextDirection.ltr,
+                          style: KzText.latinMono.copyWith(color: KzColors.textMuted, letterSpacing: 2),
+                        ),
                         const SizedBox(width: 8),
                         StatusPill(label: user.statusLabel.isEmpty ? 'بازیکن' : user.statusLabel, color: KzColors.mint),
                       ],
                     ),
                     const SizedBox(height: 8),
-                    Text(user.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: KzText.title.copyWith(fontSize: 24, fontWeight: FontWeight.w800)),
-                    Text('@${user.codmUsername}', textDirection: TextDirection.ltr, style: KzText.body.copyWith(color: KzColors.link)),
+                    Text(
+                      user.displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: KzText.title.copyWith(fontSize: 24, fontWeight: FontWeight.w800),
+                    ),
+                    Text(
+                      '@${user.codmUsername}',
+                      textDirection: TextDirection.ltr,
+                      style: KzText.body.copyWith(color: KzColors.link),
+                    ),
                     Text(Fa.digits(user.phone), style: KzText.caption),
                   ],
                 ),
@@ -146,11 +201,20 @@ class _Hero extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             children: [
-              Expanded(child: _MiniStat(label: 'نام کاربری بازی', value: user.codmUsername)),
+              Expanded(
+                child: _MiniStat(label: 'نام کاربری بازی', value: user.codmUsername),
+              ),
               const SizedBox(width: 8),
-              Expanded(child: _MiniStat(label: 'رده', value: rank?.tier?.name ?? '—')),
+              Expanded(
+                child: _MiniStat(label: 'رده', value: rank?.tier?.name ?? '—'),
+              ),
               const SizedBox(width: 8),
-              Expanded(child: _MiniStat(label: 'رتبه', value: rank?.positionInTier == null ? '—' : '#${Fa.digits(rank!.positionInTier!)}')),
+              Expanded(
+                child: _MiniStat(
+                  label: 'رتبه',
+                  value: rank?.positionInTier == null ? '—' : '#${Fa.digits(rank!.positionInTier!)}',
+                ),
+              ),
             ],
           ),
         ],
@@ -178,7 +242,12 @@ class _MiniStat extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(label, style: KzText.caption.copyWith(fontSize: 9.5)),
-          Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: KzText.small.copyWith(color: KzColors.text, fontWeight: FontWeight.w700)),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: KzText.small.copyWith(color: KzColors.text, fontWeight: FontWeight.w700),
+          ),
         ],
       ),
     );
@@ -203,7 +272,12 @@ class StatTile extends StatelessWidget {
           Icon(icon, size: 18, color: KzColors.link),
           const SizedBox(height: 6),
           Text(label, style: KzText.caption),
-          Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: KzText.headline.copyWith(color: color, fontWeight: FontWeight.w800)),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: KzText.headline.copyWith(color: color, fontWeight: FontWeight.w800),
+          ),
         ],
       ),
     );
@@ -221,7 +295,12 @@ class _Stats extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tiles = [
-      StatTile(icon: FLucideIcons.star, label: 'امتیاز', value: Fa.number(rank?.score ?? user.score), color: KzColors.gold),
+      StatTile(
+        icon: FLucideIcons.star,
+        label: 'امتیاز',
+        value: Fa.number(rank?.score ?? user.score),
+        color: KzColors.gold,
+      ),
       StatTile(
         icon: FLucideIcons.gamepad2,
         label: 'بازی تکمیل‌شده',
@@ -307,7 +386,10 @@ class BadgeStrip extends StatelessWidget {
                       children: [
                         const Icon(FLucideIcons.award, size: 16, color: KzColors.gold),
                         const SizedBox(width: 6),
-                        Text(b.name, style: KzText.small.copyWith(color: KzColors.gold, fontWeight: FontWeight.w700)),
+                        Text(
+                          b.name,
+                          style: KzText.small.copyWith(color: KzColors.gold, fontWeight: FontWeight.w700),
+                        ),
                       ],
                     ),
                   ),

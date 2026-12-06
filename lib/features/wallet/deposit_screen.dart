@@ -25,7 +25,9 @@ import '../../ui/widgets/header.dart';
 import '../../ui/widgets/states.dart';
 import 'wallet_screen.dart';
 
-final depositInfoProvider = FutureProvider.autoDispose<DepositInfo>((ref) => ref.watch(walletRepositoryProvider).depositInfo());
+final depositInfoProvider = FutureProvider.autoDispose<DepositInfo>(
+  (ref) => ref.watch(walletRepositoryProvider).depositInfo(),
+);
 
 class DepositScreen extends ConsumerStatefulWidget {
   const DepositScreen({super.key});
@@ -92,8 +94,12 @@ class _DepositScreenState extends ConsumerState<DepositScreen> {
           : (amount < info.minAmount || amount > info.maxAmount)
           ? 'مبلغ باید بین ${Fa.toman(info.minAmount)} و ${Fa.toman(info.maxAmount)} باشد.'
           : null,
-      'transfer_reference': !RegExp(r'^[A-Za-z0-9\- ]{4,64}$').hasMatch(reference) ? 'شمارهٔ پیگیری ۴ تا ۶۴ نویسهٔ لاتین یا عدد است.' : null,
-      'source_card_last4': last4.isNotEmpty && !RegExp(r'^\d{4}$').hasMatch(last4) ? 'چهار رقم آخر کارت را وارد کنید.' : null,
+      'transfer_reference': !RegExp(r'^[A-Za-z0-9\- ]{4,64}$').hasMatch(reference)
+          ? 'شمارهٔ پیگیری ۴ تا ۶۴ نویسهٔ لاتین یا عدد است.'
+          : null,
+      'source_card_last4': last4.isNotEmpty && !RegExp(r'^\d{4}$').hasMatch(last4)
+          ? 'چهار رقم آخر کارت را وارد کنید.'
+          : null,
       'receipt_file_id': _receipt == null ? 'تصویر رسید را بارگذاری کنید.' : null,
     };
     if (errors.values.any((e) => e != null)) {
@@ -117,7 +123,9 @@ class _DepositScreenState extends ConsumerState<DepositScreen> {
       sourceCardLast4: last4.isEmpty ? null : last4,
     );
     try {
-      final res = await ref.read(walletRepositoryProvider).createDeposit(input, idempotencyKey: _action.keyFor(input.toJson()));
+      final res = await ref
+          .read(walletRepositoryProvider)
+          .createDeposit(input, idempotencyKey: _action.keyFor(input.toJson()));
       _action.reset();
       ref.invalidate(walletBalanceProvider);
       if (!mounted) return;
@@ -154,10 +162,16 @@ class _DepositScreenState extends ConsumerState<DepositScreen> {
                         children: [
                           if (info.destinationCards.isEmpty)
                             GlassCard(
-                              child: Text('کارت مقصدی برای واریز تعریف نشده است. لطفاً با پشتیبانی تماس بگیرید.', style: KzText.bodyRegular),
+                              child: Text(
+                                'کارت مقصدی برای واریز تعریف نشده است. لطفاً با پشتیبانی تماس بگیرید.',
+                                style: KzText.bodyRegular,
+                              ),
                             )
                           else
-                            for (final card in info.destinationCards) ...[_DestinationCard(card: card), const SizedBox(height: 10)],
+                            for (final card in info.destinationCards) ...[
+                              _DestinationCard(card: card),
+                              const SizedBox(height: 10),
+                            ],
                           const SizedBox(height: 8),
                           KzTextField(
                             controller: _amount,
@@ -182,7 +196,10 @@ class _DepositScreenState extends ConsumerState<DepositScreen> {
                             label: 'شمارهٔ پیگیری / مرجع',
                             errorText: _errors['transfer_reference'],
                             keyboardType: TextInputType.visiblePassword,
-                            inputFormatters: [const PersianDigitsFormatter(), FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9\- ۰-۹]'))],
+                            inputFormatters: [
+                              const PersianDigitsFormatter(),
+                              FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z0-9\- ۰-۹]')),
+                            ],
                             maxLength: 64,
                             ltr: true,
                             onSubmitted: (_) => _last4Focus.requestFocus(),
@@ -258,7 +275,8 @@ class _DestinationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final digits = card.cardNumber.replaceAll(RegExp(r'\D'), '');
-    final grouped = [for (var i = 0; i < digits.length; i += 4) digits.substring(i, (i + 4).clamp(0, digits.length))].join(' ');
+    final grouped = [for (var i = 0; i < digits.length; i += 4) digits.substring(i, (i + 4).clamp(0, digits.length))]
+        .join(' ');
     return GlassCard(
       child: Row(
         children: [
@@ -269,9 +287,16 @@ class _DestinationCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('کارت مقصد', style: KzText.caption),
-                Text(Fa.digits(grouped), textDirection: TextDirection.ltr, style: KzText.bodyStrong.copyWith(letterSpacing: 1)),
                 Text(
-                  [if (card.holder.isNotEmpty) 'به نام ${card.holder}', if ((card.bank ?? '').isNotEmpty) card.bank!].join(' · '),
+                  Fa.digits(grouped),
+                  textDirection: TextDirection.ltr,
+                  style: KzText.bodyStrong.copyWith(letterSpacing: 1),
+                ),
+                Text(
+                  [
+                    if (card.holder.isNotEmpty) 'به نام ${card.holder}',
+                    if ((card.bank ?? '').isNotEmpty) card.bank!,
+                  ].join(' · '),
                   style: KzText.caption,
                 ),
               ],
@@ -325,7 +350,13 @@ class _QuickAmounts extends StatelessWidget {
 }
 
 class _ReceiptPicker extends StatelessWidget {
-  const _ReceiptPicker({required this.fileName, required this.sizeBytes, required this.uploading, required this.error, required this.onTap});
+  const _ReceiptPicker({
+    required this.fileName,
+    required this.sizeBytes,
+    required this.uploading,
+    required this.error,
+    required this.onTap,
+  });
 
   final String? fileName;
   final int? sizeBytes;
@@ -348,15 +379,26 @@ class _ReceiptPicker extends StatelessWidget {
               child: Container(
                 height: 120,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(color: const Color(0x0AFFFFFF), borderRadius: BorderRadius.circular(KzRadius.card)),
+                decoration: BoxDecoration(
+                  color: const Color(0x0AFFFFFF),
+                  borderRadius: BorderRadius.circular(KzRadius.card),
+                ),
                 child: uploading
                     ? const LoadingView(padding: EdgeInsets.zero)
                     : Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(fileName == null ? FLucideIcons.imagePlus : FLucideIcons.image, color: KzColors.link, size: 28),
+                          Icon(
+                            fileName == null ? FLucideIcons.imagePlus : FLucideIcons.image,
+                            color: KzColors.link,
+                            size: 28,
+                          ),
                           const SizedBox(height: 8),
-                          Text(fileName ?? 'انتخاب تصویر رسید (JPG/PNG/WebP · حداکثر ۵ مگابایت)', style: KzText.body, textAlign: TextAlign.center),
+                          Text(
+                            fileName ?? 'انتخاب تصویر رسید (JPG/PNG/WebP · حداکثر ۵ مگابایت)',
+                            style: KzText.body,
+                            textAlign: TextAlign.center,
+                          ),
                           if (fileName != null)
                             Text(
                               '${Fa.number(((sizeBytes ?? 0) / 1024).round())} کیلوبایت · برای تغییر بزنید',

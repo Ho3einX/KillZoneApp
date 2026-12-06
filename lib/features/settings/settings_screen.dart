@@ -18,7 +18,9 @@ import '../../ui/widgets/header.dart';
 import '../../ui/widgets/states.dart';
 import '../home/brand_bar.dart';
 
-final sessionsProvider = FutureProvider.autoDispose<SessionList>((ref) => ref.watch(profileRepositoryProvider).sessions());
+final sessionsProvider = FutureProvider.autoDispose<SessionList>(
+  (ref) => ref.watch(profileRepositoryProvider).sessions(),
+);
 
 final restrictionsProvider = FutureProvider.autoDispose<List<Restriction>>(
   (ref) => ref.watch(profileRepositoryProvider).restrictions(),
@@ -149,13 +151,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       onRevoke: _revoke,
                       onRevokeOthers: _revokeOthers,
                     ),
-                    AsyncError(:final error) => ErrorView(error: error, onRetry: () => ref.invalidate(sessionsProvider)),
+                    AsyncError(:final error) => ErrorView(
+                      error: error,
+                      onRetry: () => ref.invalidate(sessionsProvider),
+                    ),
                     _ => const LoadingView(padding: EdgeInsets.all(24)),
                   },
                   const SectionTitle('محدودیت‌های حساب', padding: EdgeInsets.fromLTRB(0, 20, 0, 10)),
                   switch (restrictions) {
                     AsyncData(:final value) => _RestrictionsSection(items: value),
-                    AsyncError(:final error) => ErrorView(error: error, onRetry: () => ref.invalidate(restrictionsProvider)),
+                    AsyncError(:final error) => ErrorView(
+                      error: error,
+                      onRetry: () => ref.invalidate(restrictionsProvider),
+                    ),
                     _ => const LoadingView(padding: EdgeInsets.all(24)),
                   },
                   const SizedBox(height: 20),
@@ -265,7 +273,9 @@ class _SessionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final subtitle = session.current ? 'همین دستگاه' : 'آخرین فعالیت: ${Fa.relative(session.lastActiveAt ?? session.loginAt)}';
+    final subtitle = session.current
+        ? 'همین دستگاه'
+        : 'آخرین فعالیت: ${Fa.relative(session.lastActiveAt ?? session.loginAt)}';
     return GlassCard(
       borderColor: session.current ? const Color(0x8016B46B) : null,
       tint: session.current ? GlassTint.green : GlassTint.none,

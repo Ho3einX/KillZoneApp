@@ -1,6 +1,17 @@
 import 'error_messages.dart';
 
-enum ApiErrorKind { network, timeout, cancelled, unauthorized, validation, rateLimited, maintenance, server, http, parse }
+enum ApiErrorKind {
+  network,
+  timeout,
+  cancelled,
+  unauthorized,
+  validation,
+  rateLimited,
+  maintenance,
+  server,
+  http,
+  parse,
+}
 
 class ApiException implements Exception {
   const ApiException({
@@ -13,11 +24,9 @@ class ApiException implements Exception {
     this.retryAfter,
   });
 
-  factory ApiException.network() =>
-      const ApiException(kind: ApiErrorKind.network, message: ErrorMessages.network);
+  factory ApiException.network() => const ApiException(kind: ApiErrorKind.network, message: ErrorMessages.network);
 
-  factory ApiException.timeout() =>
-      const ApiException(kind: ApiErrorKind.timeout, message: ErrorMessages.timeout);
+  factory ApiException.timeout() => const ApiException(kind: ApiErrorKind.timeout, message: ErrorMessages.timeout);
 
   factory ApiException.cancelled() =>
       const ApiException(kind: ApiErrorKind.cancelled, message: ErrorMessages.cancelled);

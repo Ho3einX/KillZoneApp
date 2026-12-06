@@ -15,9 +15,13 @@ import '../../ui/widgets/states.dart';
 import '../home/brand_bar.dart';
 import '../profile/profile_providers.dart';
 
-final tiersProvider = FutureProvider.autoDispose<List<RankTier>>((ref) => ref.watch(rankingsRepositoryProvider).tiers());
+final tiersProvider = FutureProvider.autoDispose<List<RankTier>>(
+  (ref) => ref.watch(rankingsRepositoryProvider).tiers(),
+);
 
-final currentSeasonProvider = FutureProvider.autoDispose<Season>((ref) => ref.watch(rankingsRepositoryProvider).currentSeason());
+final currentSeasonProvider = FutureProvider.autoDispose<Season>(
+  (ref) => ref.watch(rankingsRepositoryProvider).currentSeason(),
+);
 
 final tierLeaderboardProvider = FutureProvider.autoDispose.family<TierLeaderboard, int>(
   (ref, id) => ref.watch(rankingsRepositoryProvider).tierLeaderboard(id),
@@ -95,13 +99,10 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-                  child: Text(
-                    switch (season) {
-                      AsyncData(:final value) => '${value.name} · ${Fa.date(value.startsAt)} تا ${Fa.date(value.endsAt)}',
-                      _ => ' ',
-                    },
-                    style: KzText.small.copyWith(color: KzColors.text),
-                  ),
+                  child: Text(switch (season) {
+                    AsyncData(:final value) => '${value.name} · ${Fa.date(value.startsAt)} تا ${Fa.date(value.endsAt)}',
+                    _ => ' ',
+                  }, style: KzText.small.copyWith(color: KzColors.text)),
                 ),
               ),
               AsyncSliverBody<List<RankTier>>(
@@ -109,7 +110,10 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                 onRetry: () => ref.invalidate(tiersProvider),
                 data: (items) => [
                   if (items.isEmpty)
-                    const SliverFillRemaining(hasScrollBody: false, child: EmptyView(title: 'رده‌ای تعریف نشده است', icon: FLucideIcons.trophy))
+                    const SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: EmptyView(title: 'رده‌ای تعریف نشده است', icon: FLucideIcons.trophy),
+                    )
                   else ...[
                     SliverToBoxAdapter(
                       child: ChipBar<int?>(
@@ -170,7 +174,9 @@ class _TierBoard extends ConsumerWidget {
         final rest = b.items.skip(3).toList();
         return [
           if (b.items.isEmpty)
-            const SliverToBoxAdapter(child: EmptyView(title: 'هنوز بازیکنی در این رده نیست', icon: FLucideIcons.users))
+            const SliverToBoxAdapter(
+              child: EmptyView(title: 'هنوز بازیکنی در این رده نیست', icon: FLucideIcons.users),
+            )
           else ...[
             SliverToBoxAdapter(child: Podium(entries: top)),
             SliverPadding(
@@ -197,7 +203,9 @@ class _TierBoard extends ConsumerWidget {
                           children: [
                             Text('رتبهٔ شما', style: KzText.caption),
                             Text(
-                              myRank!.positionInTier == null ? '—' : '#${Fa.digits(myRank!.positionInTier!)} در ${myRank!.tier!.name}',
+                              myRank!.positionInTier == null
+                                  ? '—'
+                                  : '#${Fa.digits(myRank!.positionInTier!)} در ${myRank!.tier!.name}',
                               style: KzText.bodyStrong,
                             ),
                             if (myRank!.nextTier != null && myRank!.pointsToNextTier != null)
@@ -285,8 +293,19 @@ class _PodiumCard extends StatelessWidget {
                     width: 22,
                     height: 22,
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(shape: BoxShape.circle, gradient: gradient, border: Border.all(color: KzColors.background, width: 1.5)),
-                    child: Text(Fa.digits(entry.position), style: KzText.caption.copyWith(color: const Color(0xFF1A1206), fontWeight: FontWeight.w800, height: 1.1)),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: gradient,
+                      border: Border.all(color: KzColors.background, width: 1.5),
+                    ),
+                    child: Text(
+                      Fa.digits(entry.position),
+                      style: KzText.caption.copyWith(
+                        color: const Color(0xFF1A1206),
+                        fontWeight: FontWeight.w800,
+                        height: 1.1,
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -316,7 +335,10 @@ class LeaderRow extends StatelessWidget {
       onTap: () => context.push('/player/${entry.id}'),
       child: Row(
         children: [
-          SizedBox(width: 28, child: Text(Fa.digits(entry.position), style: KzText.bodyStrong.copyWith(color: KzColors.textMuted))),
+          SizedBox(
+            width: 28,
+            child: Text(Fa.digits(entry.position), style: KzText.bodyStrong.copyWith(color: KzColors.textMuted)),
+          ),
           KzAvatar(avatarKey: entry.avatar, size: 36),
           const SizedBox(width: 10),
           Expanded(

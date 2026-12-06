@@ -147,7 +147,9 @@ class _NavButton extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: selected ? KzColors.blueGradient : null,
-              boxShadow: selected ? const [BoxShadow(color: Color(0x660E58FA), blurRadius: 16, offset: Offset(0, 4))] : null,
+              boxShadow: selected
+                  ? const [BoxShadow(color: Color(0x660E58FA), blurRadius: 16, offset: Offset(0, 4))]
+                  : null,
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -158,7 +160,12 @@ class _NavButton extends StatelessWidget {
                     item.label,
                     maxLines: 1,
                     overflow: TextOverflow.clip,
-                    style: KzText.caption.copyWith(color: Colors.white, fontSize: 8.5, fontWeight: FontWeight.w700, height: 1.3),
+                    style: KzText.caption.copyWith(
+                      color: Colors.white,
+                      fontSize: 8.5,
+                      fontWeight: FontWeight.w700,
+                      height: 1.3,
+                    ),
                   ),
               ],
             ),

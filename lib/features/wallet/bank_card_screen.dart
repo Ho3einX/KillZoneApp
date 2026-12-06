@@ -114,7 +114,11 @@ class _BankCardScreenState extends ConsumerState<BankCardScreen> {
                           if (state.card != null) _CardView(card: state.card!, label: 'کارت ثبت‌شده'),
                           if (state.pendingChange != null) ...[
                             const SizedBox(height: 10),
-                            _CardView(card: state.pendingChange!, label: 'درخواست تغییر در انتظار بررسی', pending: true),
+                            _CardView(
+                              card: state.pendingChange!,
+                              label: 'درخواست تغییر در انتظار بررسی',
+                              pending: true,
+                            ),
                           ],
                           const SizedBox(height: 18),
                           Text(state.card == null ? 'ثبت کارت' : 'درخواست تغییر کارت', style: KzText.section),
@@ -122,7 +126,9 @@ class _BankCardScreenState extends ConsumerState<BankCardScreen> {
                           Text(
                             state.card == null
                                 ? 'کارت به نام خودتان را برای برداشت جوایز ثبت کنید. شمارهٔ کارت رمزنگاری‌شده ذخیره می‌شود.'
-                                : (state.reviewRequired ? 'تغییر کارت پس از بررسی پشتیبانی اعمال می‌شود.' : 'کارت جدید جایگزین کارت فعلی می‌شود.'),
+                                : (state.reviewRequired
+                                      ? 'تغییر کارت پس از بررسی پشتیبانی اعمال می‌شود.'
+                                      : 'کارت جدید جایگزین کارت فعلی می‌شود.'),
                             style: KzText.small,
                           ),
                           const SizedBox(height: 14),
@@ -151,11 +157,20 @@ class _BankCardScreenState extends ConsumerState<BankCardScreen> {
                           FCheckbox(
                             value: _confirmed,
                             onChange: (v) => setState(() => _confirmed = v),
-                            label: Text('تأیید می‌کنم کارت به نام خودم است و اطلاعات آن درست است.', style: KzText.small.copyWith(color: KzColors.text)),
-                            error: _errors['confirm'] == null ? null : Text(_errors['confirm']!, style: KzText.small.copyWith(color: KzColors.redLight)),
+                            label: Text(
+                              'تأیید می‌کنم کارت به نام خودم است و اطلاعات آن درست است.',
+                              style: KzText.small.copyWith(color: KzColors.text),
+                            ),
+                            error: _errors['confirm'] == null
+                                ? null
+                                : Text(_errors['confirm']!, style: KzText.small.copyWith(color: KzColors.redLight)),
                           ),
                           const SizedBox(height: 20),
-                          KzButton(label: state.card == null ? 'ثبت کارت' : 'ارسال درخواست تغییر', loading: _busy, onPressed: _submit),
+                          KzButton(
+                            label: state.card == null ? 'ثبت کارت' : 'ارسال درخواست تغییر',
+                            loading: _busy,
+                            onPressed: _submit,
+                          ),
                         ],
                       ),
                     ),

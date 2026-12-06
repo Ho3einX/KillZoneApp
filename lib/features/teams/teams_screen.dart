@@ -281,7 +281,11 @@ class _CreateTeamSheetState extends ConsumerState<CreateTeamSheet> {
         Row(
           children: [
             for (final size in const [2, 4]) ...[
-              KzChoiceChip(label: teamSizeLabel(size), selected: _size == size, onTap: () => setState(() => _size = size)),
+              KzChoiceChip(
+                label: teamSizeLabel(size),
+                selected: _size == size,
+                onTap: () => setState(() => _size = size),
+              ),
               const SizedBox(width: 8),
             ],
           ],

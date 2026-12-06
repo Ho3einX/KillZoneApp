@@ -67,7 +67,9 @@ class ResultsScreen extends ConsumerWidget {
                                         children: [
                                           Text(r.roomName, style: KzText.headline),
                                           Text(
-                                            r.publishedAt == null ? '' : 'انتشار: ${Fa.dateTime(r.publishedAt)} · نسخهٔ ${Fa.digits(r.version)}',
+                                            r.publishedAt == null
+                                                ? ''
+                                                : 'انتشار: ${Fa.dateTime(r.publishedAt)} · نسخهٔ ${Fa.digits(r.version)}',
                                             style: KzText.caption,
                                           ),
                                         ],
@@ -142,7 +144,10 @@ class _Podium extends StatelessWidget {
                         _ => KzColors.glassButtonGradient,
                       },
                     ),
-                    child: Text(Fa.digits(p.position), style: KzText.bodyStrong.copyWith(color: const Color(0xFF1A1206))),
+                    child: Text(
+                      Fa.digits(p.position),
+                      style: KzText.bodyStrong.copyWith(color: const Color(0xFF1A1206)),
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(child: Text(p.label, style: KzText.bodyStrong)),
@@ -168,12 +173,19 @@ class _PlayerRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Row(
         children: [
-          SizedBox(width: 34, child: Text('#${Fa.digits(index)}', style: KzText.bodyStrong.copyWith(color: KzColors.textMuted))),
+          SizedBox(
+            width: 34,
+            child: Text('#${Fa.digits(index)}', style: KzText.bodyStrong.copyWith(color: KzColors.textMuted)),
+          ),
           Expanded(child: Text(player.displayName, style: KzText.bodyStrong)),
           if (player.absent) const StatusPill(label: 'غایب', color: KzColors.redLight),
-          if (showKills && player.kills != null) Text('${Fa.digits(player.kills!)} کیل', style: KzText.small.copyWith(color: KzColors.text)),
+          if (showKills && player.kills != null)
+            Text('${Fa.digits(player.kills!)} کیل', style: KzText.small.copyWith(color: KzColors.text)),
           if (player.prize != null && player.prize! > 0)
-            Text(Fa.toman(player.prize!), style: KzText.small.copyWith(color: KzColors.gold, fontWeight: FontWeight.w700)),
+            Text(
+              Fa.toman(player.prize!),
+              style: KzText.small.copyWith(color: KzColors.gold, fontWeight: FontWeight.w700),
+            ),
         ],
       ),
     );

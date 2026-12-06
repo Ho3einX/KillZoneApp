@@ -41,7 +41,13 @@ class ApiClient {
       refreshDio.httpClientAdapter = adapter;
     }
     refreshDio.interceptors.add(DeviceHeadersInterceptor(store));
-    auth = AuthInterceptor(dio: _dio, refreshDio: refreshDio, store: store, onSessionExpired: onSessionExpired, clock: clock);
+    auth = AuthInterceptor(
+      dio: _dio,
+      refreshDio: refreshDio,
+      store: store,
+      onSessionExpired: onSessionExpired,
+      clock: clock,
+    );
     _dio.interceptors
       ..add(DeviceHeadersInterceptor(store))
       ..add(auth);
@@ -113,7 +119,14 @@ class ApiClient {
   }) async {
     final name = file.path.split(Platform.pathSeparator).last;
     final form = FormData.fromMap({...fields, 'file': await MultipartFile.fromFile(file.path, filename: name)});
-    return _send('POST', path, parse: parse, body: form, cancelToken: cancelToken, contentType: Headers.multipartFormDataContentType);
+    return _send(
+      'POST',
+      path,
+      parse: parse,
+      body: form,
+      cancelToken: cancelToken,
+      contentType: Headers.multipartFormDataContentType,
+    );
   }
 
   Future<ApiResponse<T>> _send<T>(

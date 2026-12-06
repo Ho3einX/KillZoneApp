@@ -374,10 +374,12 @@ class RoomResult {
     final result = asMap(json['result']);
     final payload = asMap(result['payload']);
     final participants = <String, JsonMap>{
-      for (final p in asList(json['participants']).whereType<Map<Object?, Object?>>()) asString(asMap(p)['user_id']): asMap(p),
+      for (final p in asList(json['participants']).whereType<Map<Object?, Object?>>())
+        asString(asMap(p)['user_id']): asMap(p),
     };
     final rows = <String, JsonMap>{
-      for (final p in asList(payload['players']).whereType<Map<Object?, Object?>>()) asString(asMap(p)['user_id']): asMap(p),
+      for (final p in asList(payload['players']).whereType<Map<Object?, Object?>>())
+        asString(asMap(p)['user_id']): asMap(p),
     };
     String nameOf(String id) => asString(participants[id]?['display_name'], '—');
     String slotLabel(int slot) {
@@ -389,19 +391,20 @@ class RoomResult {
       return names.isEmpty ? 'جایگاه $slot' : names.join('، ');
     }
 
-    final players = {...participants.keys, ...rows.keys}
-        .map(
-          (id) => ResultPlayer(
-            userId: id,
-            displayName: nameOf(id),
-            kills: asIntOrNull(rows[id]?['kills']),
-            prize: asIntOrNull(rows[id]?['prize']),
-            slotNumber: asIntOrNull(participants[id]?['slot_number']),
-            absent: asBool(participants[id]?['absent']),
-          ),
-        )
-        .toList()
-      ..sort((a, b) => (b.kills ?? b.prize ?? -1).compareTo(a.kills ?? a.prize ?? -1));
+    final players =
+        {...participants.keys, ...rows.keys}
+            .map(
+              (id) => ResultPlayer(
+                userId: id,
+                displayName: nameOf(id),
+                kills: asIntOrNull(rows[id]?['kills']),
+                prize: asIntOrNull(rows[id]?['prize']),
+                slotNumber: asIntOrNull(participants[id]?['slot_number']),
+                absent: asBool(participants[id]?['absent']),
+              ),
+            )
+            .toList()
+          ..sort((a, b) => (b.kills ?? b.prize ?? -1).compareTo(a.kills ?? a.prize ?? -1));
     final placements = <ResultPlacement>[];
     for (final key in const ['placements', 'winners']) {
       for (final p in asList(payload[key]).whereType<Map<Object?, Object?>>()) {

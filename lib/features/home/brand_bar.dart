@@ -70,7 +70,12 @@ class QuickMenu extends StatelessWidget {
             MenuItem(icon: FLucideIcons.swords, label: 'روم‌های فعال من', onTap: () => go('/my-rooms')),
             MenuItem(icon: FLucideIcons.medal, label: 'تورنمنت‌ها', onTap: () => go('/tournaments')),
             MenuItem(icon: FLucideIcons.users, label: 'تیم‌های من', onTap: () => go('/teams')),
-            MenuItem(icon: FLucideIcons.userPlus, label: 'دعوت‌های تیمی', badge: pendingInvitations, onTap: () => go('/team-inbox')),
+            MenuItem(
+              icon: FLucideIcons.userPlus,
+              label: 'دعوت‌های تیمی',
+              badge: pendingInvitations,
+              onTap: () => go('/team-inbox'),
+            ),
             MenuItem(icon: FLucideIcons.history, label: 'تاریخچهٔ امتیاز', onTap: () => go('/match-history')),
             MenuItem(icon: FLucideIcons.lifeBuoy, label: 'پشتیبانی', onTap: () => go('/support')),
             MenuItem(icon: FLucideIcons.settings, label: 'تنظیمات', onTap: () => go('/settings')),
@@ -82,7 +87,14 @@ class QuickMenu extends StatelessWidget {
 }
 
 class MenuItem {
-  const MenuItem({required this.icon, required this.label, required this.onTap, this.badge = 0, this.trailing, this.color});
+  const MenuItem({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.badge = 0,
+    this.trailing,
+    this.color,
+  });
 
   final IconData icon;
   final String label;
@@ -103,10 +115,7 @@ class MenuGroup extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         children: [
-          for (var i = 0; i < items.length; i++) ...[
-            if (i > 0) const GlassDivider(),
-            _MenuRow(item: items[i]),
-          ],
+          for (var i = 0; i < items.length; i++) ...[if (i > 0) const GlassDivider(), _MenuRow(item: items[i])],
         ],
       ),
     );
@@ -132,10 +141,16 @@ class _MenuRow extends StatelessWidget {
             children: [
               Icon(item.icon, size: 20, color: item.color ?? KzColors.blueSky),
               const SizedBox(width: 12),
-              Expanded(child: Text(item.label, style: KzText.bodyStrong.copyWith(color: color, fontWeight: FontWeight.w600))),
+              Expanded(
+                child: Text(
+                  item.label,
+                  style: KzText.bodyStrong.copyWith(color: color, fontWeight: FontWeight.w600),
+                ),
+              ),
               if (item.badge > 0) ...[CountBadge(count: item.badge), const SizedBox(width: 8)],
               if (item.trailing != null) ...[Text(item.trailing!, style: KzText.small), const SizedBox(width: 6)],
-              if (item.onTap != null) const DirectionalIcon(FLucideIcons.chevronRight, size: 18, color: KzColors.textMuted),
+              if (item.onTap != null)
+                const DirectionalIcon(FLucideIcons.chevronRight, size: 18, color: KzColors.textMuted),
             ],
           ),
         ),

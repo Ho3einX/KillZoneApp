@@ -38,7 +38,9 @@ class EditProfileScreen extends ConsumerWidget {
           Expanded(
             child: switch (me) {
               AsyncData(:final value) => _EditForm(user: value),
-              AsyncError(:final error) => Center(child: ErrorView(error: error, onRetry: () => ref.invalidate(meProvider))),
+              AsyncError(:final error) => Center(
+                child: ErrorView(error: error, onRetry: () => ref.invalidate(meProvider)),
+              ),
               _ => const LoadingView(),
             },
           ),
@@ -115,7 +117,11 @@ class _EditFormState extends ConsumerState<_EditForm> {
     try {
       String? message;
       if (changedDisplay != null || changedUsername != null || changedPhone != null) {
-        message = (await repo.update(displayName: changedDisplay, codmUsername: changedUsername, phone: changedPhone)).message;
+        message = (await repo.update(
+          displayName: changedDisplay,
+          codmUsername: changedUsername,
+          phone: changedPhone,
+        )).message;
       }
       if (avatarChanged) message = (await repo.setAvatar(_avatar)).message;
       ref.invalidate(meProvider);
@@ -143,11 +149,7 @@ class _EditFormState extends ConsumerState<_EditForm> {
             child: Stack(
               children: [
                 FramedAvatar(avatarKey: _avatar, size: 132),
-                const PositionedDirectional(
-                  bottom: 10,
-                  start: 10,
-                  child: CircleAvatarBadge(icon: FLucideIcons.camera),
-                ),
+                const PositionedDirectional(bottom: 10, start: 10, child: CircleAvatarBadge(icon: FLucideIcons.camera)),
               ],
             ),
           ),

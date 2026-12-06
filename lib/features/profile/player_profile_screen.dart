@@ -65,7 +65,8 @@ class PlayerProfileScreen extends ConsumerWidget {
                                       alignment: WrapAlignment.center,
                                       children: [
                                         if (p.rank != null) StatusPill(label: p.rank!.name, color: KzColors.gold),
-                                        if (p.joinedAt != null) StatusPill(label: 'عضویت ${Fa.date(p.joinedAt)}', color: KzColors.textMuted),
+                                        if (p.joinedAt != null)
+                                          StatusPill(label: 'عضویت ${Fa.date(p.joinedAt)}', color: KzColors.textMuted),
                                       ],
                                     ),
                                   ],
@@ -92,7 +93,11 @@ class PlayerProfileScreen extends ConsumerWidget {
                                   ),
                                   const SizedBox(width: 8),
                                   Expanded(
-                                    child: StatTile(icon: FLucideIcons.trophy, label: 'رده', value: p.rank?.name ?? 'پنهان'),
+                                    child: StatTile(
+                                      icon: FLucideIcons.trophy,
+                                      label: 'رده',
+                                      value: p.rank?.name ?? 'پنهان',
+                                    ),
                                   ),
                                 ],
                               ),
@@ -103,7 +108,11 @@ class PlayerProfileScreen extends ConsumerWidget {
                                     children: [
                                       Text('حساب بازی', style: KzText.section),
                                       const Spacer(),
-                                      Text('CODM · ${p.codmUid}', textDirection: TextDirection.ltr, style: KzText.small),
+                                      Text(
+                                        'CODM · ${p.codmUid}',
+                                        textDirection: TextDirection.ltr,
+                                        style: KzText.small,
+                                      ),
                                     ],
                                   ),
                                 ),

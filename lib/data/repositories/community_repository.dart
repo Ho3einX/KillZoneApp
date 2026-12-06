@@ -13,10 +13,8 @@ class RankingsRepository {
   Future<List<RankTier>> tiers() async =>
       (await _api.get('/rankings/tiers', parse: (d) => mapList(asMap(d)['items'], RankTier.fromJson))).data;
 
-  Future<TierLeaderboard> tierLeaderboard(int tierId) async => (await _api.get(
-    '/rankings/tiers/$tierId/leaderboard',
-    parse: (d) => TierLeaderboard.fromJson(asMap(d)),
-  )).data;
+  Future<TierLeaderboard> tierLeaderboard(int tierId) async =>
+      (await _api.get('/rankings/tiers/$tierId/leaderboard', parse: (d) => TierLeaderboard.fromJson(asMap(d)))).data;
 
   Future<MyRank> me() async => (await _api.get('/rankings/me', parse: (d) => MyRank.fromJson(asMap(d)))).data;
 
@@ -49,8 +47,12 @@ class NotificationsRepository {
 
   final ApiClient _api;
 
-  Future<Paginated<AppNotification>> list({required int page, bool unreadOnly = false}) =>
-      _api.page('/notifications', item: AppNotification.fromJson, page: page, query: {'unread': unreadOnly ? true : null});
+  Future<Paginated<AppNotification>> list({required int page, bool unreadOnly = false}) => _api.page(
+    '/notifications',
+    item: AppNotification.fromJson,
+    page: page,
+    query: {'unread': unreadOnly ? true : null},
+  );
 
   Future<UnreadCount> unreadCount() async =>
       (await _api.get('/notifications/unread-count', parse: (d) => UnreadCount.fromJson(asMap(d)))).data;
@@ -69,10 +71,8 @@ class TicketsRepository {
 
   Ticket _ticket(Object? d) => Ticket.fromJson(asMap(d));
 
-  Future<List<TicketCategory>> categories() async => (await _api.get(
-    '/ticket-categories',
-    parse: (d) => mapList(asMap(d)['items'], TicketCategory.fromJson),
-  )).data;
+  Future<List<TicketCategory>> categories() async =>
+      (await _api.get('/ticket-categories', parse: (d) => mapList(asMap(d)['items'], TicketCategory.fromJson))).data;
 
   Future<Paginated<Ticket>> tickets({required int page, String? status}) =>
       _api.page('/tickets', item: Ticket.fromJson, page: page, query: {'status': status});
@@ -87,7 +87,12 @@ class TicketsRepository {
     required String idempotencyKey,
   }) => _api.post(
     '/tickets',
-    body: {'category_id': categoryId, 'title': title, 'body': body, if (attachments.isNotEmpty) 'attachments': attachments},
+    body: {
+      'category_id': categoryId,
+      'title': title,
+      'body': body,
+      if (attachments.isNotEmpty) 'attachments': attachments,
+    },
     idempotencyKey: idempotencyKey,
     parse: _ticket,
   );

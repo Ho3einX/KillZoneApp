@@ -26,7 +26,9 @@ class PrivacyScreen extends ConsumerWidget {
           Expanded(
             child: switch (me) {
               AsyncData(:final value) => _PrivacyForm(initial: value.privacy),
-              AsyncError(:final error) => Center(child: ErrorView(error: error, onRetry: () => ref.invalidate(meProvider))),
+              AsyncError(:final error) => Center(
+                child: ErrorView(error: error, onRetry: () => ref.invalidate(meProvider)),
+              ),
               _ => const LoadingView(),
             },
           ),
@@ -66,7 +68,12 @@ class _PrivacyFormState extends ConsumerState<_PrivacyForm> {
   @override
   Widget build(BuildContext context) {
     final rows = <(String, String, bool, Privacy Function(bool))>[
-      ('نمایش UID بازی', 'دیگران شناسهٔ بازی شما را ببینند', _value.showCodmUid, (v) => _value.copyWith(showCodmUid: v)),
+      (
+        'نمایش UID بازی',
+        'دیگران شناسهٔ بازی شما را ببینند',
+        _value.showCodmUid,
+        (v) => _value.copyWith(showCodmUid: v),
+      ),
       ('نمایش رده', 'ردهٔ رتبه‌بندی در پروفایل عمومی', _value.showRank, (v) => _value.copyWith(showRank: v)),
       ('نمایش امتیاز', 'امتیاز در پروفایل و جدول رتبه‌بندی', _value.showScore, (v) => _value.copyWith(showScore: v)),
       ('نمایش نشان‌ها', 'دستاوردها در پروفایل عمومی', _value.showBadges, (v) => _value.copyWith(showBadges: v)),

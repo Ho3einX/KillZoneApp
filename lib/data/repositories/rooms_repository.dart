@@ -80,22 +80,26 @@ class RoomsRepository {
         parse: (d) => RegistrationResult.fromJson(asMap(d)),
       );
 
-  Future<ApiResponse<int>> leave(String id, {required String idempotencyKey}) => _api.post(
-    '/rooms/$id/leave',
+  Future<ApiResponse<int>> leave(String id, {required String idempotencyKey}) =>
+      _api.post('/rooms/$id/leave', idempotencyKey: idempotencyKey, parse: (d) => asInt(asMap(d)['refunded_amount']));
+
+  Future<String> moveSeat(String id, {required int slot, required int seat}) async => (await _api.post(
+    '/rooms/$id/slots/move',
+    body: {'slot_number': slot, 'seat_number': seat},
+    parse: (_) {},
+  )).message;
+
+  Future<String> registerTeam(
+    String id, {
+    required String teamId,
+    required int slot,
+    required String idempotencyKey,
+  }) async => (await _api.post(
+    '/rooms/$id/team-registrations',
+    body: {'team_id': teamId, 'slot_number': slot},
     idempotencyKey: idempotencyKey,
-    parse: (d) => asInt(asMap(d)['refunded_amount']),
-  );
-
-  Future<String> moveSeat(String id, {required int slot, required int seat}) async =>
-      (await _api.post('/rooms/$id/slots/move', body: {'slot_number': slot, 'seat_number': seat}, parse: (_) {})).message;
-
-  Future<String> registerTeam(String id, {required String teamId, required int slot, required String idempotencyKey}) async =>
-      (await _api.post(
-        '/rooms/$id/team-registrations',
-        body: {'team_id': teamId, 'slot_number': slot},
-        idempotencyKey: idempotencyKey,
-        parse: (_) {},
-      )).message;
+    parse: (_) {},
+  )).message;
 
   Future<String> inviteMember(String id, {required String teamId, required String userId, int? slot}) async =>
       (await _api.post(

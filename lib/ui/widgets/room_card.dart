@@ -73,7 +73,10 @@ class RoomBanner extends StatelessWidget {
           PositionedDirectional(
             bottom: 14,
             end: 14,
-            child: Text('${Fa.digits(room.freeSeats)} نفر باقی مانده', style: KzText.caption.copyWith(color: KzColors.text)),
+            child: Text(
+              '${Fa.digits(room.freeSeats)} نفر باقی مانده',
+              style: KzText.caption.copyWith(color: KzColors.text),
+            ),
           ),
         ],
       ),
@@ -134,7 +137,12 @@ class MoneyTile extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(caption, maxLines: 1, overflow: TextOverflow.ellipsis, style: KzText.caption.copyWith(fontSize: 9.5, height: 1.3)),
+                Text(
+                  caption,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: KzText.caption.copyWith(fontSize: 9.5, height: 1.3),
+                ),
                 Text(
                   value,
                   maxLines: 1,
@@ -172,13 +180,20 @@ class RoomCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(roomTagline(room), textDirection: TextDirection.ltr, textAlign: TextAlign.right, style: KzText.latinMono.copyWith(color: KzColors.textMuted)),
+                Text(
+                  roomTagline(room),
+                  textDirection: TextDirection.ltr,
+                  textAlign: TextAlign.right,
+                  style: KzText.latinMono.copyWith(color: KzColors.textMuted),
+                ),
                 const SizedBox(height: 4),
                 Row(
                   children: [
                     const Icon(FLucideIcons.calendar, size: 14, color: KzColors.textMuted),
                     const SizedBox(width: 6),
-                    Expanded(child: Text(roomSchedule(room), style: KzText.small.copyWith(color: KzColors.text))),
+                    Expanded(
+                      child: Text(roomSchedule(room), style: KzText.small.copyWith(color: KzColors.text)),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 10),
@@ -253,7 +268,10 @@ class RoomMiniCard extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  ServerImage(fileId: room.imageFileId, fallbackAsset: RoomArt.assetFor(gameType: room.gameType, teamFormat: room.teamFormat)),
+                  ServerImage(
+                    fileId: room.imageFileId,
+                    fallbackAsset: RoomArt.assetFor(gameType: room.gameType, teamFormat: room.teamFormat),
+                  ),
                   const DecoratedBox(decoration: BoxDecoration(gradient: KzColors.shadeGradient)),
                   PositionedDirectional(
                     bottom: 4,
@@ -274,13 +292,25 @@ class RoomMiniCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(room.teamFormat.toUpperCase(), textAlign: TextAlign.center, textDirection: TextDirection.ltr, style: KzText.latinMono.copyWith(fontSize: 9.5, color: KzColors.textMuted)),
+                  Text(
+                    room.teamFormat.toUpperCase(),
+                    textAlign: TextAlign.center,
+                    textDirection: TextDirection.ltr,
+                    style: KzText.latinMono.copyWith(fontSize: 9.5, color: KzColors.textMuted),
+                  ),
                   const SizedBox(height: 4),
-                  _MiniLine(text: room.startAt == null ? 'زمان اعلام می‌شود' : '${Fa.weekday(room.startAt)} ${Fa.time(room.startAt)}'),
+                  _MiniLine(
+                    text: room.startAt == null
+                        ? 'زمان اعلام می‌شود'
+                        : '${Fa.weekday(room.startAt)} ${Fa.time(room.startAt)}',
+                  ),
                   const SizedBox(height: 4),
                   _MiniLine(text: room.isFree ? 'رایگان' : Fa.toman(room.entryFee)),
                   const SizedBox(height: 4),
-                  _MiniLine(text: room.hasPrize ? Fa.toman(room.prizePool) : room.payoutModelLabel, gold: room.hasPrize),
+                  _MiniLine(
+                    text: room.hasPrize ? Fa.toman(room.prizePool) : room.payoutModelLabel,
+                    gold: room.hasPrize,
+                  ),
                   const SizedBox(height: 6),
                   KzButton(
                     label: room.isRegistered ? 'ورود به روم' : 'مشاهده',

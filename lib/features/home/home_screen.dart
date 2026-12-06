@@ -69,8 +69,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               onRetry: () => ref.invalidate(homeProvider),
               data: (data) => [
                 SliverToBoxAdapter(child: _ProfilePanel(data: data)),
-                if (data.announcements.isNotEmpty)
-                  SliverToBoxAdapter(child: _Announcements(items: data.announcements)),
+                if (data.announcements.isNotEmpty) SliverToBoxAdapter(child: _Announcements(items: data.announcements)),
                 const SliverToBoxAdapter(child: SectionTitle('روم‌های شما', dotColor: KzColors.mint)),
                 SliverToBoxAdapter(
                   child: data.myActiveRooms.isEmpty
@@ -121,7 +120,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     builder: (context) {
                       final rooms = _rooms(data.availableRooms);
                       if (rooms.isEmpty) {
-                        return const EmptyView(title: 'رومی برای نمایش نیست', message: 'روم‌های جدید به‌زودی منتشر می‌شوند.', icon: FLucideIcons.swords);
+                        return const EmptyView(
+                          title: 'رومی برای نمایش نیست',
+                          message: 'روم‌های جدید به‌زودی منتشر می‌شوند.',
+                          icon: FLucideIcons.swords,
+                        );
                       }
                       return _RoomStrip(rooms: rooms);
                     },
@@ -148,7 +151,10 @@ class KzTextLinkButton extends StatelessWidget {
     onTap: onTap,
     child: Padding(
       padding: const EdgeInsets.all(6),
-      child: Text(label, style: KzText.small.copyWith(color: KzColors.link, fontWeight: FontWeight.w700)),
+      child: Text(
+        label,
+        style: KzText.small.copyWith(color: KzColors.link, fontWeight: FontWeight.w700),
+      ),
     ),
   );
 }
@@ -334,7 +340,12 @@ class _BannerBubble extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 4),
-            Text(banner.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: KzText.caption.copyWith(color: KzColors.text)),
+            Text(
+              banner.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: KzText.caption.copyWith(color: KzColors.text),
+            ),
           ],
         ),
       ),

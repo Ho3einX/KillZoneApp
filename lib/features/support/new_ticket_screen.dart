@@ -83,13 +83,15 @@ class _NewTicketScreenState extends ConsumerState<NewTicketScreen> with TicketAt
     final ids = attachmentIds;
     final payload = {'category_id': _categoryId, 'title': title, 'body': body, 'attachments': ids};
     try {
-      final res = await ref.read(ticketsRepositoryProvider).create(
-        categoryId: _categoryId!,
-        title: title,
-        body: body,
-        attachments: ids,
-        idempotencyKey: _action.keyFor(payload),
-      );
+      final res = await ref
+          .read(ticketsRepositoryProvider)
+          .create(
+            categoryId: _categoryId!,
+            title: title,
+            body: body,
+            attachments: ids,
+            idempotencyKey: _action.keyFor(payload),
+          );
       _action.reset();
       if (!mounted) return;
       context.showSuccess(res.message);
@@ -240,7 +242,10 @@ class _AttachmentArea extends StatelessWidget {
               child: Container(
                 height: 64,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(color: const Color(0x0AFFFFFF), borderRadius: BorderRadius.circular(KzRadius.card)),
+                decoration: BoxDecoration(
+                  color: const Color(0x0AFFFFFF),
+                  borderRadius: BorderRadius.circular(KzRadius.card),
+                ),
                 child: uploading
                     ? const LoadingView(padding: EdgeInsets.zero)
                     : Row(

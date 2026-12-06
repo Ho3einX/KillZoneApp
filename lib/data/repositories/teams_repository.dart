@@ -23,10 +23,8 @@ class TeamsRepository {
   Future<String> delete(String id, String confirmName) async =>
       (await _api.delete('/teams/$id', body: {'confirm_name': confirmName}, parse: (_) {})).message;
 
-  Future<List<TeamRequest>> joinRequests(String id) async => (await _api.get(
-    '/teams/$id/join-requests',
-    parse: (d) => mapList(asMap(d)['items'], TeamRequest.fromJson),
-  )).data;
+  Future<List<TeamRequest>> joinRequests(String id) async =>
+      (await _api.get('/teams/$id/join-requests', parse: (d) => mapList(asMap(d)['items'], TeamRequest.fromJson))).data;
 
   Future<ApiResponse<Team>> approveJoin(String id, int requestId) =>
       _api.post('/teams/$id/join-requests/$requestId/approve', parse: _team);

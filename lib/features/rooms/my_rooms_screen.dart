@@ -83,7 +83,14 @@ class _ActiveRoomTile extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Expanded(child: Text(room.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: KzText.bodyStrong)),
+                    Expanded(
+                      child: Text(
+                        room.displayName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: KzText.bodyStrong,
+                      ),
+                    ),
                     StatusPill(label: room.statusLabel, color: roomStatusColor(room.status)),
                   ],
                 ),
@@ -99,7 +106,10 @@ class _ActiveRoomTile extends StatelessWidget {
                   spacing: 6,
                   runSpacing: 6,
                   children: [
-                    StatusPill(label: room.isFree ? 'رایگان' : 'پرداخت‌شده', color: room.isFree ? KzColors.textMuted : KzColors.mint),
+                    StatusPill(
+                      label: room.isFree ? 'رایگان' : 'پرداخت‌شده',
+                      color: room.isFree ? KzColors.textMuted : KzColors.mint,
+                    ),
                     StatusPill(label: room.kindLabel, color: KzColors.blueSky),
                   ],
                 ),
@@ -112,7 +122,10 @@ class _ActiveRoomTile extends StatelessWidget {
             child: SizedBox(
               width: 64,
               height: 76,
-              child: ServerImage(fileId: room.imageFileId, fallbackAsset: RoomArt.assetFor(gameType: room.gameType, teamFormat: room.teamFormat)),
+              child: ServerImage(
+                fileId: room.imageFileId,
+                fallbackAsset: RoomArt.assetFor(gameType: room.gameType, teamFormat: room.teamFormat),
+              ),
             ),
           ),
         ],

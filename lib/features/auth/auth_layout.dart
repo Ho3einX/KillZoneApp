@@ -38,49 +38,49 @@ class AuthLayout extends StatelessWidget {
           SliverFillRemaining(
             hasScrollBody: false,
             child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (tabLabel != null) _AuthTab(label: tabLabel!),
-                  if (showBack)
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
-                      child: Align(alignment: AlignmentDirectional.centerStart, child: KzBackButton()),
-                    ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 36, 24, 0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (!centered)
-                          Text(
-                            'KILLZONE',
-                            textAlign: TextAlign.center,
-                            textDirection: TextDirection.ltr,
-                            style: KzText.caption.copyWith(
-                              color: KzColors.link,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 4,
-                              fontSize: 12,
-                            ),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (tabLabel != null) _AuthTab(label: tabLabel!),
+                if (showBack)
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    child: Align(alignment: AlignmentDirectional.centerStart, child: KzBackButton()),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 36, 24, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (!centered)
+                        Text(
+                          'KILLZONE',
+                          textAlign: TextAlign.center,
+                          textDirection: TextDirection.ltr,
+                          style: KzText.caption.copyWith(
+                            color: KzColors.link,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 4,
+                            fontSize: 12,
                           ),
-                        const SizedBox(height: 8),
-                        Text(title, textAlign: TextAlign.center, style: KzText.display.copyWith(fontSize: 30)),
-                        const SizedBox(height: 8),
-                        Text(subtitle, textAlign: TextAlign.center, style: KzText.label),
-                        const SizedBox(height: 32),
-                        ...children,
-                      ],
-                    ),
+                        ),
+                      const SizedBox(height: 8),
+                      Text(title, textAlign: TextAlign.center, style: KzText.display.copyWith(fontSize: 30)),
+                      const SizedBox(height: 8),
+                      Text(subtitle, textAlign: TextAlign.center, style: KzText.label),
+                      const SizedBox(height: 32),
+                      ...children,
+                    ],
                   ),
-                  const Spacer(),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 24, 24, 28),
-                    child: Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: SubmitFab(onPressed: canSubmit ? onSubmit : null, busy: busy),
-                    ),
+                ),
+                const Spacer(),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 28),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: SubmitFab(onPressed: canSubmit ? onSubmit : null, busy: busy),
                   ),
-                ],
+                ),
+              ],
             ),
           ),
         ],
@@ -98,7 +98,9 @@ class _AuthTab extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: 64,
-      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: KzColors.edgeSoft))),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: KzColors.edgeSoft)),
+      ),
       padding: const EdgeInsets.symmetric(horizontal: 32),
       child: Row(
         children: [

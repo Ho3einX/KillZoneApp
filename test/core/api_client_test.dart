@@ -33,10 +33,14 @@ void main() {
 
     test('maps validation errors to field errors', () {
       final env = ApiEnvelope.fromJson(
-        failure('validation_failed', 'اطلاعات ارسال‌شده معتبر نیست.', errors: {
-          'email': ['ایمیل معتبر نیست.'],
-          'code': 'کد نادرست است.',
-        }),
+        failure(
+          'validation_failed',
+          'اطلاعات ارسال‌شده معتبر نیست.',
+          errors: {
+            'email': ['ایمیل معتبر نیست.'],
+            'code': 'کد نادرست است.',
+          },
+        ),
       );
       final e = env.toException(statusCode: 422);
       expect(e.kind, ApiErrorKind.validation);
@@ -46,10 +50,22 @@ void main() {
     });
 
     test('classifies status codes', () {
-      expect(ApiEnvelope.fromJson(failure('rate_limited', 'x')).toException(statusCode: 429).kind, ApiErrorKind.rateLimited);
-      expect(ApiEnvelope.fromJson(failure('maintenance', 'x')).toException(statusCode: 503).kind, ApiErrorKind.maintenance);
-      expect(ApiEnvelope.fromJson(failure('internal_error', 'x')).toException(statusCode: 500).kind, ApiErrorKind.server);
-      expect(ApiEnvelope.fromJson(failure('token_expired', 'x')).toException(statusCode: 401).kind, ApiErrorKind.unauthorized);
+      expect(
+        ApiEnvelope.fromJson(failure('rate_limited', 'x')).toException(statusCode: 429).kind,
+        ApiErrorKind.rateLimited,
+      );
+      expect(
+        ApiEnvelope.fromJson(failure('maintenance', 'x')).toException(statusCode: 503).kind,
+        ApiErrorKind.maintenance,
+      );
+      expect(
+        ApiEnvelope.fromJson(failure('internal_error', 'x')).toException(statusCode: 500).kind,
+        ApiErrorKind.server,
+      );
+      expect(
+        ApiEnvelope.fromJson(failure('token_expired', 'x')).toException(statusCode: 401).kind,
+        ApiErrorKind.unauthorized,
+      );
     });
 
     test('rejects a body that is not an envelope', () {
@@ -62,12 +78,8 @@ void main() {
     late MemorySessionStore store;
     late List<ApiException> expired;
 
-    ApiClient build(FakeAdapter adapter) => ApiClient(
-      baseUrl: 'https://api.test/api/v1',
-      store: store,
-      adapter: adapter,
-      onSessionExpired: expired.add,
-    );
+    ApiClient build(FakeAdapter adapter) =>
+        ApiClient(baseUrl: 'https://api.test/api/v1', store: store, adapter: adapter, onSessionExpired: expired.add);
 
     setUp(() {
       store = MemorySessionStore(_tokens('a1', 'r1'));
@@ -85,13 +97,23 @@ void main() {
 
     test('omits bearer on public endpoints', () async {
       final adapter = FakeAdapter((o) => jsonBody(200, ok({'resend_hint_seconds': 60})));
-      await build(adapter).post('/auth/otp/request', authenticated: false, body: {'email': 'a@gmail.com'}, parse: (d) => d);
+      await build(adapter)
+          .post('/auth/otp/request', authenticated: false, body: {'email': 'a@gmail.com'}, parse: (d) => d);
       expect(adapter.requests.single.headers.containsKey('Authorization'), isFalse);
     });
 
     test('maps 422 responses into ApiException with Persian message', () async {
       final adapter = FakeAdapter(
-        (o) => jsonBody(422, failure('validation_failed', 'اطلاعات ارسال‌شده معتبر نیست.', errors: {'phone': ['شماره نامعتبر']})),
+        (o) => jsonBody(
+          422,
+          failure(
+            'validation_failed',
+            'اطلاعات ارسال‌شده معتبر نیست.',
+            errors: {
+              'phone': ['شماره نامعتبر'],
+            },
+          ),
+        ),
       );
       await expectLater(
         build(adapter).patch('/me', body: {'phone': '1'}, parse: (d) => d),
@@ -101,7 +123,13 @@ void main() {
 
     test('reads Retry-After on 429', () async {
       final adapter = FakeAdapter(
-        (o) => jsonBody(429, failure('otp_cooldown', 'صبر کنید'), headers: {'retry-after': ['42']}),
+        (o) => jsonBody(
+          429,
+          failure('otp_cooldown', 'صبر کنید'),
+          headers: {
+            'retry-after': ['42'],
+          },
+        ),
       );
       await expectLater(
         build(adapter).post('/auth/otp/request', authenticated: false, parse: (d) => d),

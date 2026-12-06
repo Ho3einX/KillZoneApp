@@ -20,13 +20,17 @@ class SessionState {
 
   bool get isAuthenticated => status == SessionStatus.authenticated;
 
-  SessionState copyWith({SessionStatus? status, SystemInfo? info, String? Function()? notice, Object? Function()? error}) =>
-      SessionState(
-        status: status ?? this.status,
-        info: info ?? this.info,
-        notice: notice == null ? this.notice : notice(),
-        error: error == null ? this.error : error(),
-      );
+  SessionState copyWith({
+    SessionStatus? status,
+    SystemInfo? info,
+    String? Function()? notice,
+    Object? Function()? error,
+  }) => SessionState(
+    status: status ?? this.status,
+    info: info ?? this.info,
+    notice: notice == null ? this.notice : notice(),
+    error: error == null ? this.error : error(),
+  );
 }
 
 final sessionProvider = NotifierProvider<SessionController, SessionState>(SessionController.new);

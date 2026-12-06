@@ -91,7 +91,9 @@ class _TicketScreenState extends ConsumerState<TicketScreen> with TicketAttachme
       _messageError = null;
     });
     try {
-      final res = await ref.read(ticketsRepositoryProvider).reply(widget.ticketId, body: body, attachments: attachmentIds);
+      final res = await ref
+          .read(ticketsRepositoryProvider)
+          .reply(widget.ticketId, body: body, attachments: attachmentIds);
       if (!mounted) return;
       _message.clear();
       setState(() {
@@ -152,7 +154,9 @@ class _TicketScreenState extends ConsumerState<TicketScreen> with TicketAttachme
                 onCancel: () => _changeStatus(cancel: true),
                 onClose: () => _changeStatus(cancel: false),
               ),
-              AsyncError(:final error) => Center(child: ErrorView(error: error, onRetry: _retry)),
+              AsyncError(:final error) => Center(
+                child: ErrorView(error: error, onRetry: _retry),
+              ),
               _ => const LoadingView(),
             },
           ),
@@ -253,10 +257,11 @@ class _Bubble extends StatelessWidget {
       child: Column(
         crossAxisAlignment: mine ? CrossAxisAlignment.start : CrossAxisAlignment.end,
         children: [
-          if (!mine) Padding(
-            padding: const EdgeInsets.only(bottom: 4),
-            child: Text('پشتیبانی', style: KzText.caption.copyWith(color: KzColors.link)),
-          ),
+          if (!mine)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text('پشتیبانی', style: KzText.caption.copyWith(color: KzColors.link)),
+            ),
           ConstrainedBox(
             constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.78),
             child: Container(
@@ -358,14 +363,21 @@ class _Composer extends StatelessWidget {
                   prefix: Padding(
                     padding: const EdgeInsetsDirectional.only(start: 10),
                     child: uploading
-                        ? const SizedBox.square(dimension: 18, child: FCircularProgress(size: FCircularProgressSizeVariant.sm))
+                        ? const SizedBox.square(
+                            dimension: 18,
+                            child: FCircularProgress(size: FCircularProgressSizeVariant.sm),
+                          )
                         : Semantics(
                             button: true,
                             label: 'افزودن پیوست',
                             child: GestureDetector(
                               behavior: HitTestBehavior.opaque,
                               onTap: full || sending ? null : onAttach,
-                              child: Icon(FLucideIcons.paperclip, size: 18, color: full ? KzColors.textFaint : KzColors.textMuted),
+                              child: Icon(
+                                FLucideIcons.paperclip,
+                                size: 18,
+                                color: full ? KzColors.textFaint : KzColors.textMuted,
+                              ),
                             ),
                           ),
                   ),

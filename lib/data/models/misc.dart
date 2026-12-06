@@ -133,7 +133,10 @@ class DeviceSession {
   final DateTime? lastActiveAt;
 
   String get title {
-    final parts = [if (os != null && os!.isNotEmpty) os!, if (deviceName != null && deviceName!.isNotEmpty) deviceName!];
+    final parts = [
+      if (os != null && os!.isNotEmpty) os!,
+      if (deviceName != null && deviceName!.isNotEmpty) deviceName!,
+    ];
     return parts.isEmpty ? 'دستگاه ناشناس' : parts.join(' · ');
   }
 }

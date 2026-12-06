@@ -69,7 +69,8 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
     };
     if (errors.values.any((e) => e != null)) {
       setState(() => _errors = errors);
-      (errors['amount'] != null ? _amountFocus : (errors['card_number'] != null ? _cardFocus : _holderFocus)).requestFocus();
+      (errors['amount'] != null ? _amountFocus : (errors['card_number'] != null ? _cardFocus : _holderFocus))
+          .requestFocus();
       return;
     }
     FocusScope.of(context).unfocus();
@@ -79,12 +80,14 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
     });
     final body = {'amount': amount, if (useOther) 'card_number': number, if (useOther) 'card_holder': holder};
     try {
-      final res = await ref.read(walletRepositoryProvider).createWithdrawal(
-        amount: amount!,
-        cardNumber: useOther ? number : null,
-        cardHolder: useOther ? holder : null,
-        idempotencyKey: _action.keyFor(body),
-      );
+      final res = await ref
+          .read(walletRepositoryProvider)
+          .createWithdrawal(
+            amount: amount!,
+            cardNumber: useOther ? number : null,
+            cardHolder: useOther ? holder : null,
+            idempotencyKey: _action.keyFor(body),
+          );
       _action.reset();
       ref.invalidate(walletBalanceProvider);
       if (!mounted) return;
@@ -145,7 +148,10 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         Text('قابل برداشت', style: KzText.small),
-                                        Text(Fa.toman(b.available), style: KzText.headline.copyWith(fontWeight: FontWeight.w800)),
+                                        Text(
+                                          Fa.toman(b.available),
+                                          style: KzText.headline.copyWith(fontWeight: FontWeight.w800),
+                                        ),
                                       ],
                                     ),
                                   ),
@@ -154,7 +160,9 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
                                     variant: KzButtonVariant.glass,
                                     size: KzButtonSize.small,
                                     expand: false,
-                                    onPressed: b.available > 0 ? () => _amount.text = ThousandsFormatter.format(b.available) : null,
+                                    onPressed: b.available > 0
+                                        ? () => _amount.text = ThousandsFormatter.format(b.available)
+                                        : null,
                                   ),
                                 ],
                               ),
@@ -215,7 +223,12 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
                             ],
                             if (c.card == null) ...[
                               const SizedBox(height: 10),
-                              Center(child: KzTextLink(label: 'ثبت کارت بانکی برای برداشت‌های بعدی', onPressed: () => context.push('/bank-card'))),
+                              Center(
+                                child: KzTextLink(
+                                  label: 'ثبت کارت بانکی برای برداشت‌های بعدی',
+                                  onPressed: () => context.push('/bank-card'),
+                                ),
+                              ),
                             ],
                             const SizedBox(height: 12),
                             Text(
@@ -240,7 +253,13 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
 }
 
 class _DestinationOption extends StatelessWidget {
-  const _DestinationOption({required this.title, required this.subtitle, required this.selected, required this.onTap, this.badge});
+  const _DestinationOption({
+    required this.title,
+    required this.subtitle,
+    required this.selected,
+    required this.onTap,
+    this.badge,
+  });
 
   final String title;
   final String subtitle;
@@ -268,7 +287,10 @@ class _DestinationOption extends StatelessWidget {
                       const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                        decoration: BoxDecoration(color: const Color(0x1FFFFFFF), borderRadius: BorderRadius.circular(10)),
+                        decoration: BoxDecoration(
+                          color: const Color(0x1FFFFFFF),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                         child: Text(badge!, style: KzText.caption.copyWith(color: KzColors.text)),
                       ),
                     ],
@@ -278,7 +300,11 @@ class _DestinationOption extends StatelessWidget {
               ],
             ),
           ),
-          Icon(selected ? FLucideIcons.circleCheck : FLucideIcons.circle, color: selected ? KzColors.blueSky : KzColors.textMuted, size: 22),
+          Icon(
+            selected ? FLucideIcons.circleCheck : FLucideIcons.circle,
+            color: selected ? KzColors.blueSky : KzColors.textMuted,
+            size: 22,
+          ),
         ],
       ),
     );

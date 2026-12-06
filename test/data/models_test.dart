@@ -60,7 +60,15 @@ Map<String, Object?> roomJson({Map<String, Object?>? registration}) => {
 void main() {
   test('Room parses fees, refund policy, projection and registration', () {
     final room = Room.fromJson(
-      roomJson(registration: {'status': 'registered', 'status_label': 'ثبت‌نام‌شده', 'entry_fee_paid': 30000, 'slot_number': 3, 'seat_number': 2}),
+      roomJson(
+        registration: {
+          'status': 'registered',
+          'status_label': 'ثبت‌نام‌شده',
+          'entry_fee_paid': 30000,
+          'slot_number': 3,
+          'seat_number': 2,
+        },
+      ),
     );
     expect(room.isTeamFormat, isTrue);
     expect(room.refundPolicy.leaveRefundBps, 5000);
@@ -96,7 +104,12 @@ void main() {
         {
           'slot_number': 1,
           'seats': [
-            {'seat_number': 1, 'occupied': true, 'player': {'id': 'u1', 'display_name': 'Ali', 'avatar': 'avatar_02'}, 'registered_with_team': {'id': 't1', 'name': 'Shadows'}},
+            {
+              'seat_number': 1,
+              'occupied': true,
+              'player': {'id': 'u1', 'display_name': 'Ali', 'avatar': 'avatar_02'},
+              'registered_with_team': {'id': 't1', 'name': 'Shadows'},
+            },
             {'seat_number': 2, 'occupied': false, 'player': null, 'registered_with_team': null},
           ],
         },
@@ -150,7 +163,14 @@ void main() {
       'status': 'active',
       'status_label': 'فعال',
       'score': 340,
-      'privacy': {'show_codm_uid': false, 'show_rank': true, 'show_score': true, 'show_badges': true, 'show_matches': false, 'show_join_date': true},
+      'privacy': {
+        'show_codm_uid': false,
+        'show_rank': true,
+        'show_score': true,
+        'show_badges': true,
+        'show_matches': false,
+        'show_join_date': true,
+      },
       'bank_card': {'masked': '411111******1111', 'holder': 'علی', 'confirmed_at': '2026-12-06T10:00:00Z'},
       'joined_at': '2026-12-01T10:00:00Z',
     });
@@ -205,7 +225,14 @@ void main() {
 
   test('HomeData parses grouped available rooms', () {
     final home = HomeData.fromJson({
-      'profile': {'id': 'u', 'display_name': 'P', 'avatar': 'avatar_01', 'score': 150, 'rank': null, 'position_in_rank': null},
+      'profile': {
+        'id': 'u',
+        'display_name': 'P',
+        'avatar': 'avatar_01',
+        'score': 150,
+        'rank': null,
+        'position_in_rank': null,
+      },
       'wallet': {'available': 0, 'reserved': 0, 'total': 0},
       'notifications': {'unread_count': 3, 'poll_after_seconds': 30},
       'banners': [],
@@ -216,8 +243,16 @@ void main() {
       ],
       'my_active_rooms': [],
       'available_rooms': {
-        'battle_royale': {'solo': [roomJson()], 'duo': [], 'squad': []},
-        'multiplayer': {'solo': [], 'duo': [], 'squad': [roomJson()]},
+        'battle_royale': {
+          'solo': [roomJson()],
+          'duo': [],
+          'squad': [],
+        },
+        'multiplayer': {
+          'solo': [],
+          'duo': [],
+          'squad': [roomJson()],
+        },
       },
     });
     expect(home.unread.count, 3);

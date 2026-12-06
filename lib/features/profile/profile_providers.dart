@@ -13,7 +13,9 @@ final meProvider = FutureProvider<Me>((ref) {
 
 final myRankProvider = FutureProvider.autoDispose<MyRank>((ref) => ref.watch(profileRepositoryProvider).myRank());
 
-final myBadgesProvider = FutureProvider.autoDispose<List<Badge>>((ref) => ref.watch(profileRepositoryProvider).myBadges());
+final myBadgesProvider = FutureProvider.autoDispose<List<Badge>>(
+  (ref) => ref.watch(profileRepositoryProvider).myBadges(),
+);
 
 final publicProfileProvider = FutureProvider.autoDispose.family<PublicProfile, String>(
   (ref, id) => ref.watch(profileRepositoryProvider).publicProfile(id),

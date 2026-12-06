@@ -105,7 +105,10 @@ class DigitsOnlyFormatter extends TextInputFormatter {
   TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
     final digits = Fa.latinDigits(newValue.text).replaceAll(RegExp(r'[^0-9]'), '');
     if (digits == newValue.text) return newValue;
-    return TextEditingValue(text: digits, selection: TextSelection.collapsed(offset: digits.length));
+    return TextEditingValue(
+      text: digits,
+      selection: TextSelection.collapsed(offset: digits.length),
+    );
   }
 }
 
@@ -123,7 +126,10 @@ class ThousandsFormatter extends TextInputFormatter {
       buffer.write(trimmed[i]);
     }
     final text = buffer.toString();
-    return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
   }
 
   static int? parse(String text) => int.tryParse(Fa.latinDigits(text).replaceAll(RegExp(r'[^0-9]'), ''));
@@ -146,6 +152,9 @@ class CardNumberFormatter extends TextInputFormatter {
       buffer.write(capped[i]);
     }
     final text = buffer.toString();
-    return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
   }
 }

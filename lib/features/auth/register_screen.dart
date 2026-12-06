@@ -62,7 +62,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     final errors = _validate();
     if (errors.values.any((e) => e != null)) {
       setState(() => _errors = errors);
-      final order = {'phone': _phoneFocus, 'codm_uid': _uidFocus, 'codm_username': _usernameFocus, 'display_name': _displayFocus};
+      final order = {
+        'phone': _phoneFocus,
+        'codm_uid': _uidFocus,
+        'codm_username': _usernameFocus,
+        'display_name': _displayFocus,
+      };
       order.entries.firstWhere((e) => errors[e.key] != null).value.requestFocus();
       return;
     }
@@ -72,15 +77,17 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     });
     FocusScope.of(context).unfocus();
     try {
-      await ref.read(authRepositoryProvider).register(
-        RegistrationInput(
-          registrationToken: token,
-          codmUid: Fa.latinDigits(_uid.text.trim()),
-          codmUsername: _username.text.trim(),
-          phone: Fa.latinDigits(_phone.text.trim()),
-          displayName: _displayName.text.trim(),
-        ),
-      );
+      await ref
+          .read(authRepositoryProvider)
+          .register(
+            RegistrationInput(
+              registrationToken: token,
+              codmUid: Fa.latinDigits(_uid.text.trim()),
+              codmUsername: _username.text.trim(),
+              phone: Fa.latinDigits(_phone.text.trim()),
+              displayName: _displayName.text.trim(),
+            ),
+          );
       if (!mounted) return;
       ref.read(authFlowProvider.notifier).reset();
       ref.read(sessionProvider.notifier).signedIn();

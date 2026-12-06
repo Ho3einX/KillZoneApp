@@ -129,7 +129,14 @@ class GlassCard extends StatelessWidget {
 }
 
 class GlassCircleButton extends StatelessWidget {
-  const GlassCircleButton({super.key, required this.icon, required this.onPressed, this.size = 44, this.semanticLabel, this.badge});
+  const GlassCircleButton({
+    super.key,
+    required this.icon,
+    required this.onPressed,
+    this.size = 44,
+    this.semanticLabel,
+    this.badge,
+  });
 
   final Widget icon;
   final VoidCallback? onPressed;
@@ -149,7 +156,10 @@ class GlassCircleButton extends StatelessWidget {
         boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 14, offset: Offset(0, 6))],
       ),
       alignment: Alignment.center,
-      child: IconTheme(data: const IconThemeData(color: KzColors.text, size: 20), child: icon),
+      child: IconTheme(
+        data: const IconThemeData(color: KzColors.text, size: 20),
+        child: icon,
+      ),
     );
     return Semantics(
       button: true,
@@ -161,8 +171,7 @@ class GlassCircleButton extends StatelessWidget {
           clipBehavior: Clip.none,
           children: [
             button,
-            if (badge != null && badge! > 0)
-              PositionedDirectional(top: -4, end: -4, child: CountBadge(count: badge!)),
+            if (badge != null && badge! > 0) PositionedDirectional(top: -4, end: -4, child: CountBadge(count: badge!)),
           ],
         ),
       ),
@@ -187,7 +196,10 @@ class CountBadge extends StatelessWidget {
         border: Border.all(color: KzColors.background, width: 1.5),
       ),
       alignment: Alignment.center,
-      child: Text(text, style: KzText.caption.copyWith(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 10, height: 1.2)),
+      child: Text(
+        text,
+        style: KzText.caption.copyWith(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 10, height: 1.2),
+      ),
     );
   }
 
@@ -203,6 +215,9 @@ class GlassDivider extends StatelessWidget {
   final double indent;
 
   @override
-  Widget build(BuildContext context) =>
-      Container(height: 0.75, margin: EdgeInsetsDirectional.only(start: indent), color: KzColors.edgeSoft);
+  Widget build(BuildContext context) => Container(
+    height: 0.75,
+    margin: EdgeInsetsDirectional.only(start: indent),
+    color: KzColors.edgeSoft,
+  );
 }

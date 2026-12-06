@@ -132,32 +132,44 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
       onSubmit: _verify,
       children: [
         Text(_email, textAlign: TextAlign.center, textDirection: TextDirection.ltr, style: KzText.body),
-        Center(child: KzTextLink(label: 'ویرایش ایمیل', onPressed: () => context.pop())),
+        Center(
+          child: KzTextLink(label: 'ویرایش ایمیل', onPressed: () => context.pop()),
+        ),
         const SizedBox(height: 18),
         OtpInput(controller: _controller, focusNode: _focus, hasError: _error != null, onSubmitted: _verify),
         if (_error != null) ...[
           const SizedBox(height: 10),
-          Text(_error!, textAlign: TextAlign.center, style: KzText.small.copyWith(color: KzColors.redLight)),
+          Text(
+            _error!,
+            textAlign: TextAlign.center,
+            style: KzText.small.copyWith(color: KzColors.redLight),
+          ),
         ],
         const SizedBox(height: 18),
         Center(
           child: _remaining > Duration.zero
               ? Text('ارسال مجدد کد (${Fa.duration(_remaining)})', style: KzText.label)
-              : KzTextLink(label: _resending ? 'در حال ارسال…' : 'ارسال مجدد کد', onPressed: _resending ? null : _resend),
+              : KzTextLink(
+                  label: _resending ? 'در حال ارسال…' : 'ارسال مجدد کد',
+                  onPressed: _resending ? null : _resend,
+                ),
         ),
         const SizedBox(height: 10),
-        Text(
-          'کد ۵ دقیقه اعتبار دارد · حداکثر ۵ بار تلاش',
-          textAlign: TextAlign.center,
-          style: KzText.caption,
-        ),
+        Text('کد ۵ دقیقه اعتبار دارد · حداکثر ۵ بار تلاش', textAlign: TextAlign.center, style: KzText.caption),
       ],
     );
   }
 }
 
 class OtpInput extends StatelessWidget {
-  const OtpInput({super.key, required this.controller, required this.focusNode, required this.hasError, required this.onSubmitted, this.length = 6});
+  const OtpInput({
+    super.key,
+    required this.controller,
+    required this.focusNode,
+    required this.hasError,
+    required this.onSubmitted,
+    this.length = 6,
+  });
 
   final TextEditingController controller;
   final FocusNode focusNode;

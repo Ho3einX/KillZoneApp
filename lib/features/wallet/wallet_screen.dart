@@ -17,7 +17,9 @@ import '../../ui/widgets/paged_list.dart';
 import '../../ui/widgets/states.dart';
 import '../home/brand_bar.dart';
 
-final walletBalanceProvider = FutureProvider.autoDispose<WalletBalance>((ref) => ref.watch(walletRepositoryProvider).balance());
+final walletBalanceProvider = FutureProvider.autoDispose<WalletBalance>(
+  (ref) => ref.watch(walletRepositoryProvider).balance(),
+);
 
 sealed class WalletRequest {
   const WalletRequest(this.createdAt);
@@ -114,7 +116,9 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
     if (!ok || _cancelling != null || !mounted) return;
     setState(() => _cancelling = w.id);
     try {
-      final res = await ref.read(walletRepositoryProvider).cancelWithdrawal(w.id, idempotencyKey: _cancelAction.keyFor({'id': w.id}));
+      final res = await ref
+          .read(walletRepositoryProvider)
+          .cancelWithdrawal(w.id, idempotencyKey: _cancelAction.keyFor({'id': w.id}));
       _cancelAction.reset();
       _withdrawals.replaceWhere((x) => x.id == w.id, res.data);
       ref.invalidate(walletBalanceProvider);
@@ -149,8 +153,13 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: switch (balance) {
                   AsyncData(:final value) => _BalanceCard(balance: value),
-                  AsyncError(:final error) => GlassCard(child: ErrorView(error: error, onRetry: () => ref.invalidate(walletBalanceProvider))),
-                  _ => const GlassCard(radius: KzRadius.hero, child: LoadingView(padding: EdgeInsets.all(40))),
+                  AsyncError(:final error) => GlassCard(
+                    child: ErrorView(error: error, onRetry: () => ref.invalidate(walletBalanceProvider)),
+                  ),
+                  _ => const GlassCard(
+                    radius: KzRadius.hero,
+                    child: LoadingView(padding: EdgeInsets.all(40)),
+                  ),
                 },
               ),
             ),
@@ -160,7 +169,11 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: KzButton(label: 'واریز', icon: FLucideIcons.arrowDownToLine, onPressed: () => context.push('/deposit')),
+                      child: KzButton(
+                        label: 'واریز',
+                        icon: FLucideIcons.arrowDownToLine,
+                        onPressed: () => context.push('/deposit'),
+                      ),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -178,7 +191,11 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-                child: SegmentedTabs(labels: const ['تراکنش‌ها', 'درخواست‌های واریز و برداشت'], selected: _tab, onChanged: _setTab),
+                child: SegmentedTabs(
+                  labels: const ['تراکنش‌ها', 'درخواست‌های واریز و برداشت'],
+                  selected: _tab,
+                  onChanged: _setTab,
+                ),
               ),
             ),
             if (_tab == 0) ...[
@@ -274,8 +291,12 @@ class _BalanceCard extends StatelessWidget {
           const SizedBox(height: 16),
           Row(
             children: [
-              Expanded(child: _BalanceStat(label: 'رزرو شده', value: Fa.toman(balance.reserved), color: KzColors.amber)),
-              Expanded(child: _BalanceStat(label: 'کل موجودی', value: Fa.toman(balance.total))),
+              Expanded(
+                child: _BalanceStat(label: 'رزرو شده', value: Fa.toman(balance.reserved), color: KzColors.amber),
+              ),
+              Expanded(
+                child: _BalanceStat(label: 'کل موجودی', value: Fa.toman(balance.total)),
+              ),
             ],
           ),
         ],
@@ -296,7 +317,10 @@ class _BalanceStat extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(label, style: KzText.caption),
-      Text(value, style: KzText.small.copyWith(color: color, fontWeight: FontWeight.w700)),
+      Text(
+        value,
+        style: KzText.small.copyWith(color: color, fontWeight: FontWeight.w700),
+      ),
     ],
   );
 }
@@ -361,7 +385,12 @@ Color requestStatusColor(String status) => switch (status) {
 };
 
 class _RequestsSliver extends StatelessWidget {
-  const _RequestsSliver({required this.deposits, required this.withdrawals, required this.cancelling, required this.onCancel});
+  const _RequestsSliver({
+    required this.deposits,
+    required this.withdrawals,
+    required this.cancelling,
+    required this.onCancel,
+  });
 
   final PagedController<DepositRequest> deposits;
   final PagedController<WithdrawalRequest> withdrawals;
@@ -392,7 +421,8 @@ class _RequestsSliver extends StatelessWidget {
                         textDirection: TextDirection.rtl,
                         style: KzText.caption,
                       ),
-                      if ((w.reason ?? '').isNotEmpty) Text(w.reason!, style: KzText.caption.copyWith(color: KzColors.redLight)),
+                      if ((w.reason ?? '').isNotEmpty)
+                        Text(w.reason!, style: KzText.caption.copyWith(color: KzColors.redLight)),
                     ],
                   ),
                 ),
@@ -432,7 +462,10 @@ class _RequestsSliver extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(Fa.toman(d.amount), style: KzText.bodyStrong),
-                      Text('شناسه ${Fa.digits(d.transferReference)} · ${Fa.dateTime(d.createdAt)}', style: KzText.caption),
+                      Text(
+                        'شناسه ${Fa.digits(d.transferReference)} · ${Fa.dateTime(d.createdAt)}',
+                        style: KzText.caption,
+                      ),
                       if ((d.decisionReason ?? '').isNotEmpty)
                         Text(d.decisionReason!, style: KzText.caption.copyWith(color: KzColors.redLight)),
                     ],
@@ -454,8 +487,10 @@ class _GroupTitle extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) =>
-      Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 10), child: Text(text, style: KzText.section));
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
+    child: Text(text, style: KzText.section),
+  );
 }
 
 class _InlineEmpty extends StatelessWidget {

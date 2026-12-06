@@ -102,11 +102,7 @@ class _BootProgress extends StatelessWidget {
         width: 120,
         child: ClipRRect(
           borderRadius: BorderRadius.circular(3),
-          child: const LinearProgressIndicator(
-            minHeight: 4,
-            color: KzColors.blue,
-            backgroundColor: Color(0x26FFFFFF),
-          ),
+          child: const LinearProgressIndicator(minHeight: 4, color: KzColors.blue, backgroundColor: Color(0x26FFFFFF)),
         ),
       ),
     );

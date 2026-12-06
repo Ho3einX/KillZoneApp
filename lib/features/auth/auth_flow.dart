@@ -15,10 +15,8 @@ class AuthFlowController extends Notifier<AuthFlowState> {
   @override
   AuthFlowState build() => const AuthFlowState();
 
-  void otpSent(String email, Duration resendAfter) => state = AuthFlowState(
-    email: email,
-    resendAvailableAt: DateTime.now().add(resendAfter),
-  );
+  void otpSent(String email, Duration resendAfter) =>
+      state = AuthFlowState(email: email, resendAvailableAt: DateTime.now().add(resendAfter));
 
   void cooldown(Duration wait) => state = AuthFlowState(
     email: state.email,
@@ -27,11 +25,8 @@ class AuthFlowController extends Notifier<AuthFlowState> {
     resendAvailableAt: DateTime.now().add(wait),
   );
 
-  void registrationRequired(String token, DateTime? expiresAt) => state = AuthFlowState(
-    email: state.email,
-    registrationToken: token,
-    registrationExpiresAt: expiresAt,
-  );
+  void registrationRequired(String token, DateTime? expiresAt) =>
+      state = AuthFlowState(email: state.email, registrationToken: token, registrationExpiresAt: expiresAt);
 
   void reset() => state = const AuthFlowState();
 }

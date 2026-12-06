@@ -4,7 +4,9 @@ import '../../app/providers.dart';
 import '../../data/models/room.dart';
 import '../../data/models/team.dart';
 
-final roomProvider = FutureProvider.autoDispose.family<Room, String>((ref, id) => ref.watch(roomsRepositoryProvider).room(id));
+final roomProvider = FutureProvider.autoDispose.family<Room, String>(
+  (ref, id) => ref.watch(roomsRepositoryProvider).room(id),
+);
 
 final roomSlotsProvider = FutureProvider.autoDispose.family<RoomSlots, String>(
   (ref, id) => ref.watch(roomsRepositoryProvider).slots(id),

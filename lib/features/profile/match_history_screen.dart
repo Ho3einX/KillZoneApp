@@ -77,7 +77,12 @@ class _MatchHistoryScreenState extends ConsumerState<MatchHistoryScreen> {
                           label: 'بازی',
                           value: publicMe?.completedMatches == null ? '—' : Fa.number(publicMe!.completedMatches!),
                         ),
-                        StatTile(icon: FLucideIcons.star, label: 'امتیاز', value: rank == null ? '—' : Fa.number(rank.score), color: KzColors.gold),
+                        StatTile(
+                          icon: FLucideIcons.star,
+                          label: 'امتیاز',
+                          value: rank == null ? '—' : Fa.number(rank.score),
+                          color: KzColors.gold,
+                        ),
                         StatTile(icon: FLucideIcons.trophy, label: 'رده', value: rank?.tier?.name ?? '—'),
                       ],
                     ),
