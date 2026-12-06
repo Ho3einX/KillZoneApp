@@ -1,3 +1,202 @@
-# killzone
+# KILLZONE — Player App
 
-A new Flutter project.
+KILLZONE is the Android player app for the KILLZONE Call of Duty: Mobile room and tournament platform. Players sign in with a Gmail address and an emailed one-time code, browse and join rooms, register solo or with a team, follow results and rankings, manage their wallet (deposits, withdrawals, bank card), manage teams and room invitations, and talk to support through tickets.
+
+The whole interface is Persian and right-to-left. Every screen is backed by the real KILLZONE API v1; the app ships no mock data and no frontend-only features.
+
+## Contents
+
+- [Tech stack](#tech-stack)
+- [Architecture](#architecture)
+- [Install](#install)
+- [API configuration](#api-configuration)
+- [Run](#run)
+- [Tests](#tests)
+- [Asset organization](#asset-organization)
+- [Implemented API features](#implemented-api-features)
+- [Excluded screens and why](#excluded-screens-and-why)
+- [Known limitations](#known-limitations)
+
+## Tech stack
+
+| Concern | Choice |
+|---|---|
+| UI toolkit | Flutter 3.50 (Dart 3.14), Material widgets via `material_ui` |
+| Component library | [ForUI](https://forui.dev) 0.28.1 (text fields, switches, sheets, dialogs, toasts, progress) with a custom KILLZONE theme |
+| State management | Riverpod 3 (`flutter_riverpod`) |
+| Navigation | `go_router` with a stateful shell for the six bottom tabs and a session-driven redirect |
+| Networking | `dio` with an envelope parser, a single-flight token refresh interceptor and device headers |
+| Secure storage | `flutter_secure_storage` for tokens and the install device id |
+| Images | `cached_network_image` for server files, `image_picker` for receipts and ticket attachments |
+| Dates | `shamsi_date` for Jalali dates shown in Asia/Tehran |
+| Font | Vazirmatn (bundled, OFL) |
+
+## Architecture
+
+```
+lib/
+├── main.dart                 entry point, ProviderScope
+├── app/                      app widget, router, bottom-tab shell, session controller, provider wiring
+├── core/
+│   ├── config/               compile-time configuration (API base URL, app version, timeouts)
+│   ├── format/               Persian digits, Toman amounts, Jalali dates, relative times
+│   ├── network/              ApiClient, envelope parsing, ApiException, interceptors, pagination, idempotency keys
+│   └── storage/              SessionStore (secure token storage)
+├── data/
+│   ├── models/               typed models parsed from the API envelopes
+│   └── repositories/         one repository per API area (auth, profile, rooms, teams, wallet, uploads, rankings,
+│                             notifications, tickets)
+├── features/                 one folder per product area; screens, local providers and sheets
+└── ui/
+    ├── theme.dart            colors, gradients, radii, text styles, ForUI and Material themes
+    └── widgets/              design system: glass cards, buttons, fields, chips, headers, states, paged lists, media
+```
+
+Data flows one way: **screen → Riverpod provider or controller → repository → `ApiClient` → API**.
+
+- `ApiClient` parses the `{success, message, data, errors, code, request_id}` envelope for every response and turns failures into an `ApiException` with a kind (network, timeout, unauthorized, validation, rate limited, maintenance, server), the Persian `message`, field errors and `Retry-After`.
+- `AuthInterceptor` adds the Bearer token, refreshes once on `token_expired` / `token_invalid` (single flight, rotated refresh token stored), replays the request, and reports `session_revoked`, `refresh_invalid` or a banned account to the session controller, which sends the user back to login.
+- `IdempotentAction` generates one `Idempotency-Key` per user action and reuses it when the same action is retried (room registration, invitations, deposits, withdrawals, tickets).
+- Lists use `PagedController` / `PagedSliverList` for loading, empty, error, retry, pull-to-refresh and infinite paging; single resources use `AsyncSliverBody`, `LoadingView`, `EmptyView` and `ErrorView`.
+- Forms validate locally first, map server `errors` onto their fields, and ignore repeated submits while a request is in flight.
+
+## Install
+
+Requirements: Flutter 3.50 or newer with Dart 3.14, JDK 17 and the Android SDK.
+
+```bash
+git clone https://github.com/Ho3einX/KillZoneApp.git
+cd KillZoneApp
+flutter pub get
+```
+
+## API configuration
+
+The API base URL is a compile-time value. Pass it with `--dart-define`; it must include the `/api/v1` prefix (a trailing slash is removed).
+
+```bash
+--dart-define=API_BASE_URL=https://api.killzone.ir/api/v1
+```
+
+Optional:
+
+```bash
+--dart-define=APP_VERSION=1.0.0
+```
+
+Without `API_BASE_URL` the app opens on the splash screen with a "not configured" notice instead of calling any server.
+
+For a local backend on the development machine, the Android emulator reaches the host as `10.0.2.2`:
+
+```bash
+--dart-define=API_BASE_URL=http://10.0.2.2:8080/api/v1
+```
+
+Cleartext HTTP is allowed only in debug builds (`android/app/src/debug/AndroidManifest.xml`); release builds need HTTPS.
+
+## Run
+
+```bash
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080/api/v1
+flutter build apk --debug --dart-define=API_BASE_URL=https://api.killzone.ir/api/v1
+flutter build apk --release --dart-define=API_BASE_URL=https://api.killzone.ir/api/v1
+```
+
+The release build type is still signed with the debug key; add a real signing config before publishing.
+
+## Tests
+
+```bash
+flutter analyze
+flutter test
+```
+
+`flutter test` runs the unit and widget tests under `test/`:
+
+| Suite | Covers |
+|---|---|
+| `test/core` | envelope parsing, error classification, token refresh rotation and single flight, device and idempotency headers, Persian formatting |
+| `test/data` | model parsing from recorded API responses |
+| `test/features/auth_form_test.dart` | login and OTP validation, server field errors, one request per submit while a request is in flight |
+| `test/features/app_shell_test.dart` | right-to-left directionality and tab order of the app shell, tab switching, nav bar hidden while the keyboard is open |
+| `test/features/keyboard_insets_test.dart` | a focused field stays visible and the form stays scrollable with keyboard insets applied |
+| `test/features/support_teams_screens_test.dart` | loading, empty, error and retry, 401, paging, filtering, validation and submit states of the support, ticket, teams, team management, team inbox and settings screens |
+
+A live smoke test drives the app's own repositories against a running backend. It lives in `tool/`, so the default `flutter test` run never touches the network:
+
+```bash
+KZ_API_BASE_URL=http://127.0.0.1:8080/api/v1 KZ_MAIL_DIR=/path/to/mail-catcher \
+  flutter test tool/live_smoke_test.dart
+```
+
+It requests an OTP, reads the code from the mail catcher's `.eml` files, verifies it (and completes registration for the new address), fetches the profile, rotates the refresh token, lists rooms, reads the wallet balance, lists notifications, lists and creates a ticket, and lists teams, then prints PASS or FAIL per call.
+
+## Asset organization
+
+```
+assets/
+├── fonts/vazirmatn/          Vazirmatn Regular, Medium, SemiBold, Bold, ExtraBold and the OFL license
+└── images/
+    ├── avatars/              the four avatar artworks from the designs and the profile frame
+    ├── background/           the repeating dark pattern used behind every screen
+    └── banners/              room artwork per game type (battle royale, multiplayer) and team format
+```
+
+Images were exported from the design SVGs and stored as WebP. Room, banner and badge images uploaded by staff are loaded from `GET /files/{id}`; the bundled banners are the fallback while they load or when a room has no image.
+
+## Implemented API features
+
+| Area | Endpoints | Screens |
+|---|---|---|
+| System | `GET /system/info` | Splash (maintenance, approved avatars), Settings |
+| Auth | `POST /auth/otp/request`, `/auth/otp/verify`, `/auth/register`, `/auth/refresh`, `/auth/logout`, `/auth/logout-all` | Login, OTP, Complete registration, Settings |
+| Profile | `GET/PATCH /me`, `PUT /me/privacy`, `PUT /me/avatar`, `GET /me/restrictions`, `GET /me/badges`, `GET /users/{id}/profile` | Profile, Edit profile, Privacy, Settings, Player profile |
+| Sessions | `GET /sessions`, `POST /sessions/revoke-others`, `DELETE /sessions/{id}` | Settings |
+| Home | `GET /home` | Home |
+| Rooms | `GET /rooms`, `GET /rooms/{id}`, `GET /rooms/{id}/slots`, `POST /rooms/{id}/register`, `/leave`, `/slots/move`, `/team-registrations`, `/invitations`, `GET /me/rooms` | Rooms, Tournaments, Room detail, Lobby, My rooms |
+| Room invitations | `GET /room-invitations`, `POST /room-invitations/{id}/accept`, `/reject` | Team inbox |
+| Teams | `GET/POST /teams`, `POST /teams/join`, `GET/DELETE /teams/{id}`, join requests and approve/reject, invite-code regenerate, transfer leader, remove member, leave, leave requests and approve/reject | My teams, Create team, Join team, Team management |
+| Results | `GET /rooms/{id}/results` | Results |
+| Rankings and seasons | `GET /rankings/tiers`, `/rankings/tiers/{id}/leaderboard`, `/rankings/me`, `/rankings/score-history`, `/seasons/current`, `/seasons`, `/seasons/{id}/leaderboard` | Leaderboard, Past seasons, Match history |
+| Wallet | `GET /wallet`, `/wallet/transactions`, `GET/POST /wallet/card`, `GET /deposits/info`, `GET/POST /deposits`, `GET /deposits/{id}`, `GET/POST /withdrawals`, `POST /withdrawals/{id}/cancel` | Wallet, Deposit, Withdraw, Bank card |
+| Notifications | `GET /notifications`, `/notifications/unread-count`, `POST /notifications/read-all`, `/notifications/{id}/read` | Notifications, unread badge (polling) |
+| Tickets | `GET /ticket-categories`, `GET/POST /tickets`, `GET /tickets/{id}`, `POST /tickets/{id}/messages`, `/cancel`, `/close` | Support, New ticket, Ticket conversation |
+| Uploads | `POST /uploads` (`receipt`, `ticket`), `GET /files/{id}` | Deposit receipt, ticket attachments, server images |
+
+The admin and owner endpoints (`/admin/*`, `/owner/*`, `/install`, `/cron/run`) are out of scope: no design covers them and staff tooling does not belong in the player APK. The full endpoint-to-screen map is in [`docs/API_SCREEN_MAP.md`](docs/API_SCREEN_MAP.md).
+
+## Excluded screens and why
+
+Designs or parts of designs that the API cannot back were left out rather than faked:
+
+| Design | Excluded | Reason |
+|---|---|---|
+| report | whole screen | no player report endpoint |
+| rules | whole screen | no rules endpoint; per-room rules are shown in Room detail |
+| how_to_join | whole screen | no endpoint; the room code reveal and "ready" check-in do not exist in the API |
+| tournament_detail | multi-room tournament page | the API has no tournament entity; tournament rooms open Room detail |
+| login, sign_up | phone login, sign-up tab, terms checkbox | players sign in only with Gmail and an emailed OTP; the phone is collected at registration |
+| edit_profile | photo upload, bio | players can only pick an approved avatar and edit name, CODM username and phone |
+| lobby_squad, room_multi | room ID/password card, ready button, team switch | the API never returns lobby credentials and has no check-in |
+| my_rooms | payment-deadline banner | no such field |
+| results | own result submission, evidence, appeal | results are published by staff only |
+| match_history | kills, wins, win rate, game filters | the API exposes score history and match count only |
+| leaderboard | teams tab | no team leaderboard |
+| player_profile | report button | no report endpoint |
+| profile | game-account connect | the CODM UID is fixed at registration |
+| settings | notification switch, delete account | no endpoints |
+| support | "my reports" tab and shortcuts | no report endpoint; shortcuts duplicate categories |
+| new_ticket | related room field | `POST /tickets` has no room field |
+| team_manage | merge, move, finalize team, sent invitations list | no endpoints; leadership transfer is implemented |
+| team_inbox | merge and "my requests" tabs | no endpoints; room invitations are implemented |
+| wallet | pending-approval balance tile | `GET /wallet` returns available, reserved and total only |
+| withdraw | several saved Sheba accounts | one registered card plus an optional other card per request |
+
+## Known limitations
+
+- **Design source.** The Figma file could not be read (its public page needs WebGL and the REST API needs a personal access token), so the 31 SVG exports were used as the design reference, rendered to PNG for inspection.
+- **Avatars.** The API returns avatar keys (`avatar_01`, `avatar_02`, …) approved by the Owner, but only four avatar artworks exist in the designs. Keys are mapped onto those four by their number, so different keys can share an artwork.
+- **No push notifications.** `PUT /sessions/current/push-token` needs Firebase Cloud Messaging, and no Firebase project exists for the app. The unread badge polls `/notifications/unread-count` at the interval the server returns, and pauses while the app is in the background.
+- **No device keyboard testing.** Keyboard behaviour was verified with widget tests that apply view insets, not on physical devices or emulators with real input methods.
+- **Release signing.** The release build type is signed with the debug key until a real keystore is configured.
+- **Android only.** The project contains no iOS runner.
