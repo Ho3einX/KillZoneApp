@@ -1,0 +1,50 @@
+name: killzone
+description: "KILLZONE player app for Call of Duty: Mobile rooms and tournaments."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  cached_network_image: ^4.1.1
+  dio: ^5.11.1
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_riverpod: ^3.5.0
+  flutter_secure_storage: ^11.2.0
+  forui: ^0.28.1
+  go_router: ^18.1.5
+  image_picker: ^1.2.4
+  material_ui: ^1.12.0
+  shamsi_date: ^1.1.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/images/background/
+    - assets/images/avatars/
+    - assets/images/banners/
+    - assets/fonts/vazirmatn/OFL.txt
+
+  fonts:
+    - family: Vazirmatn
+      fonts:
+        - asset: assets/fonts/vazirmatn/Vazirmatn-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/vazirmatn/Vazirmatn-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/vazirmatn/Vazirmatn-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/vazirmatn/Vazirmatn-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/vazirmatn/Vazirmatn-ExtraBold.ttf
+          weight: 800
