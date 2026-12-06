@@ -74,7 +74,8 @@ class TicketsRepository {
     parse: (d) => mapList(asMap(d)['items'], TicketCategory.fromJson),
   )).data;
 
-  Future<Paginated<Ticket>> tickets({required int page}) => _api.page('/tickets', item: Ticket.fromJson, page: page);
+  Future<Paginated<Ticket>> tickets({required int page, String? status}) =>
+      _api.page('/tickets', item: Ticket.fromJson, page: page, query: {'status': status});
 
   Future<Ticket> ticket(String id) async => (await _api.get('/tickets/$id', parse: _ticket)).data;
 

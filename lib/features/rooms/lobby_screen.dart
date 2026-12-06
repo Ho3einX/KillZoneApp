@@ -39,7 +39,8 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
 
   Future<void> _reload() async {
     ref.invalidate(roomProvider(widget.roomId));
-    await ref.refresh(roomSlotsProvider(widget.roomId).future);
+    ref.invalidate(roomSlotsProvider(widget.roomId));
+    await ref.read(roomSlotsProvider(widget.roomId).future);
   }
 
   void _changed() {

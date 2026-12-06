@@ -17,9 +17,9 @@ import 'profile_screen.dart';
 String scoreReasonLabel(ScoreChange c) => switch (c.source) {
   'result' => 'نتیجهٔ روم',
   'result_reversal' => 'اصلاح نتیجه',
-  'season_rollover' || 'rollover' => 'شروع فصل جدید',
-  'admin' || 'manual' || 'admin_adjustment' => 'اصلاح توسط مدیر',
-  _ => c.reason.isEmpty ? 'تغییر امتیاز' : c.reason,
+  'rollover' => 'شروع فصل جدید',
+  'manual' => 'اصلاح توسط مدیر',
+  _ => 'تغییر امتیاز',
 };
 
 class MatchHistoryScreen extends ConsumerStatefulWidget {

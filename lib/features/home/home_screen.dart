@@ -43,7 +43,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Future<void> _refresh() async {
     ref.invalidate(meProvider);
     ref.invalidate(pendingInvitationsProvider);
-    await ref.refresh(homeProvider.future);
+    ref.invalidate(homeProvider);
+    await ref.read(homeProvider.future);
   }
 
   List<Room> _rooms(HomeRooms rooms) => switch (_filter) {

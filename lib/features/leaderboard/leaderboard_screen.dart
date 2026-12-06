@@ -55,7 +55,9 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
     }
     ref.invalidate(tiersProvider);
     final id = _tierId;
-    if (id != null) await ref.refresh(tierLeaderboardProvider(id).future);
+    if (id == null) return;
+    ref.invalidate(tierLeaderboardProvider(id));
+    await ref.read(tierLeaderboardProvider(id).future);
   }
 
   @override
