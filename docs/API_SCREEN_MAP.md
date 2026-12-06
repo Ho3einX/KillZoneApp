@@ -13,7 +13,7 @@ Rules applied:
 
 The API has three audiences: players (email OTP), Admins and the Owner (username + password, permission based). All 31 designs are player screens: there is no admin login, no review queue, no settings console and no finance report in them. The admin and owner endpoints (`/api/v1/admin/*`, `/api/v1/owner/*`, `/install`, `/cron/run`, 126 of the 212 endpoints) are therefore out of scope. Building them would mean inventing a whole second product without a design, and shipping staff tooling inside the player APK would widen the attack surface for no user benefit.
 
-Shared endpoints that admins also use (`/sessions`, `/uploads`, `/files`, `/rankings/tiers`, `/seasons`, `/badges`, `/banners`, `/ticket-categories`, `/users/{id}/profile`) are used by the player app where a player screen needs them.
+Shared endpoints that admins also use (`/sessions`, `/uploads`, `/files`, `/rankings/tiers`, `/seasons`, `/ticket-categories`, `/users/{id}/profile`) are used by the player app where a player screen needs them.
 
 ## 2. Endpoint groups → screens
 
@@ -23,8 +23,8 @@ Shared endpoints that admins also use (`/sessions`, `/uploads`, `/files`, `/rank
 | Auth | `POST /auth/otp/request`, `POST /auth/otp/verify`, `POST /auth/register`, `POST /auth/refresh`, `POST /auth/logout`, `POST /auth/logout-all` | Login (Gmail address), OTP, Complete registration, silent refresh in the API client, Settings | login, otp, sign_up, settings |
 | Profile | `GET /me`, `PATCH /me`, `PUT /me/privacy`, `PUT /me/avatar`, `GET /me/restrictions`, `GET /users/{id}/profile` | Profile, Edit profile, Privacy (new), Restrictions section in Settings (new), Player profile | profile, edit_profile, player_profile |
 | Sessions | `GET /sessions`, `POST /sessions/revoke-others`, `DELETE /sessions/{id}` | Settings → devices and sessions | settings |
-| Home | `GET /home`, `GET /home/rooms` | Home | home |
-| Banners / announcements | `GET /banners` (via `/home`), `GET /announcements` (via `/home`) | Home banner strip, announcement cards | home (story strip reused for banners) |
+| Home | `GET /home` (profile, wallet, unread count, banners, announcements, top players, latest deposits, my active rooms, available rooms grouped by game and format) | Home | home |
+| Banners / announcements | delivered inside `GET /home` | Home banner strip, announcement cards | home (story strip reused for banners) |
 | Rooms | `GET /rooms`, `GET /rooms/{id}`, `GET /rooms/{id}/slots`, `POST /rooms/{id}/register`, `POST /rooms/{id}/leave`, `POST /rooms/{id}/slots/move`, `POST /rooms/{id}/team-registrations`, `POST /rooms/{id}/invitations`, `GET /me/rooms` | Rooms list (search, filters, paging), Room detail, Lobby (slots/seats, join, move seat, leave, team registration, invite a member), My active rooms | rooms, room, room_multi, lobby_squad, my_rooms |
 | Tournaments | `GET /rooms?kind=tournament` | Tournaments list (tournament rooms), opens Room detail | tournaments |
 | Room invitations | `GET /room-invitations`, `POST /room-invitations/{id}/accept`, `POST /room-invitations/{id}/reject` | Team inbox | team_inbox |
@@ -48,7 +48,8 @@ Not used even though they are player-reachable:
 | `PUT /sessions/current/push-token` | Needs Firebase Cloud Messaging; the backend ships with the `push` module off and no Firebase project exists for the app. Notifications work by polling `/notifications/unread-count` instead, as the API documents. |
 | `GET /system/health` | Liveness probe for operators; the app reads `/system/info` instead. |
 | `GET /badges` | Catalog of all badges; the design only shows the player's own badges (`/me/badges`). |
-| `GET /home/latest-deposits`, `GET /home/top-players` | Same data is already in `GET /home`. |
+| `GET /banners`, `GET /announcements` | The same lists arrive inside `GET /home`. |
+| `GET /home/latest-deposits`, `GET /home/top-players`, `GET /home/rooms` | Same data is already in `GET /home`. |
 | `GET /files/{id}/link` | Signed links are for sharing private files; the app streams files with the Bearer token. |
 
 ## 3. Designed screens and elements excluded (no API support)
