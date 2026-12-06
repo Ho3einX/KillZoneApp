@@ -314,6 +314,7 @@ class _Stats extends StatelessWidget {
       ),
     ];
     return GridView(
+      padding: EdgeInsets.zero,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(

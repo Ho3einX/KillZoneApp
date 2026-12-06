@@ -28,6 +28,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     final status = session.status;
     return KzScaffold(
       body: Stack(
+        fit: StackFit.expand,
         children: [
           const Positioned.fill(
             child: DecoratedBox(

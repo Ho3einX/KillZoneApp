@@ -58,6 +58,7 @@ Widget kzTestApp({required GoRouter router}) {
   final material = KzTheme.material();
   return MaterialApp.router(
     routerConfig: router,
+    debugShowCheckedModeBanner: false,
     locale: const Locale('fa', 'IR'),
     supportedLocales: const [Locale('fa', 'IR')],
     localizationsDelegates: FLocalizations.localizationsDelegates,

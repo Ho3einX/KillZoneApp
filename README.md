@@ -6,6 +6,7 @@ The whole interface is Persian and right-to-left. Every screen is backed by the 
 
 ## Contents
 
+- [Screenshots](#screenshots)
 - [Tech stack](#tech-stack)
 - [Architecture](#architecture)
 - [Install](#install)
@@ -16,6 +17,27 @@ The whole interface is Persian and right-to-left. Every screen is backed by the 
 - [Implemented API features](#implemented-api-features)
 - [Excluded screens and why](#excluded-screens-and-why)
 - [Known limitations](#known-limitations)
+
+## Screenshots
+
+Captured at 360×800 dp against a local backend with seeded data.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/01_splash.png" width="200" alt="Splash"><br>Splash</td>
+    <td align="center"><img src="docs/screenshots/02_login.png" width="200" alt="Login"><br>Login</td>
+    <td align="center"><img src="docs/screenshots/03_otp.png" width="200" alt="OTP"><br>OTP</td>
+    <td align="center"><img src="docs/screenshots/04_home.png" width="200" alt="Home"><br>Home</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/05_rooms.png" width="200" alt="Rooms"><br>Rooms</td>
+    <td align="center"><img src="docs/screenshots/06_room_detail.png" width="200" alt="Room detail"><br>Room detail</td>
+    <td align="center"><img src="docs/screenshots/07_wallet.png" width="200" alt="Wallet"><br>Wallet</td>
+    <td align="center"><img src="docs/screenshots/08_profile.png" width="200" alt="Profile"><br>Profile</td>
+  </tr>
+</table>
+
+To capture them again, run `flutter test tool/screenshots_test.dart` with the backend running. It reads a signed-in test user's refresh token from `KZ_SHOT_USER` and a room list from `KZ_SHOT_ROOMS`, uses `KZ_API_BASE_URL` (default `http://127.0.0.1:8080/api/v1`), and writes the PNGs to `docs/screenshots/`.
 
 ## Tech stack
 
