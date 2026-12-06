@@ -162,7 +162,13 @@ class TicketTile extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          StatusPill(label: ticket.statusLabel, color: ticketStatusColor(ticket.status)),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 150),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: StatusPill(label: ticket.statusLabel, color: ticketStatusColor(ticket.status)),
+            ),
+          ),
         ],
       ),
     );

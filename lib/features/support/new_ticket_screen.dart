@@ -253,11 +253,15 @@ class _AttachmentArea extends StatelessWidget {
                         children: [
                           Icon(FLucideIcons.paperclip, size: 18, color: full ? KzColors.textFaint : KzColors.link),
                           const SizedBox(width: 8),
-                          Text(
-                            full
-                                ? 'حداکثر ${Fa.number(maxTicketAttachments)} پیوست'
-                                : 'افزودن پیوست (حداکثر ${Fa.number(maxTicketAttachments)} تصویر)',
-                            style: KzText.body.copyWith(color: full ? KzColors.textFaint : KzColors.link),
+                          Flexible(
+                            child: Text(
+                              full
+                                  ? 'حداکثر ${Fa.number(maxTicketAttachments)} پیوست'
+                                  : 'افزودن پیوست (حداکثر ${Fa.number(maxTicketAttachments)} تصویر)',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: KzText.body.copyWith(color: full ? KzColors.textFaint : KzColors.link),
+                            ),
                           ),
                         ],
                       ),
