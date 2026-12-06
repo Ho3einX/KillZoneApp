@@ -1,0 +1,321 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forui/forui.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/session.dart';
+import '../../core/format/persian.dart';
+import '../../data/models/misc.dart';
+import '../../data/models/ranking.dart';
+import '../../data/models/user.dart';
+import '../../ui/theme.dart';
+import '../../ui/widgets/buttons.dart';
+import '../../ui/widgets/chips.dart';
+import '../../ui/widgets/feedback.dart';
+import '../../ui/widgets/glass.dart';
+import '../../ui/widgets/media.dart';
+import '../../ui/widgets/states.dart';
+import '../home/brand_bar.dart';
+import 'profile_providers.dart';
+
+class ProfileScreen extends ConsumerWidget {
+  const ProfileScreen({super.key});
+
+  Future<void> _logout(BuildContext context, WidgetRef ref) async {
+    final ok = await confirmAction(
+      context,
+      title: 'خروج از حساب',
+      message: 'از این دستگاه خارج می‌شوید.',
+      confirmLabel: 'خروج',
+      destructive: true,
+    );
+    if (ok) await ref.read(sessionProvider.notifier).logout();
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final me = ref.watch(meProvider);
+    final rank = ref.watch(myRankProvider);
+    final badges = ref.watch(myBadgesProvider);
+    final invites = ref.watch(pendingInvitationsProvider.select((v) => v.value?.length ?? 0));
+    final publicMe = me.hasValue ? ref.watch(publicProfileProvider(me.requireValue.id)) : null;
+    return SafeArea(
+      bottom: false,
+      child: KzRefresh(
+        onRefresh: () async {
+          ref.invalidate(myRankProvider);
+          ref.invalidate(myBadgesProvider);
+          ref.invalidate(pendingInvitationsProvider);
+          final user = await ref.refresh(meProvider.future);
+          ref.invalidate(publicProfileProvider(user.id));
+        },
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            const SliverToBoxAdapter(child: BrandBar()),
+            AsyncSliverBody<Me>(
+              value: me,
+              onRetry: () => ref.invalidate(meProvider),
+              data: (user) => [
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
+                  sliver: SliverList.list(
+                    children: [
+                      _Hero(user: user, rank: rank.value),
+                      const SizedBox(height: 12),
+                      _Stats(user: user, rank: rank.value, publicProfile: publicMe?.value, badges: badges.value?.length),
+                      const SizedBox(height: 14),
+                      MenuGroup(
+                        items: [
+                          MenuItem(icon: FLucideIcons.swords, label: 'روم‌های فعال', onTap: () => context.push('/my-rooms')),
+                          MenuItem(icon: FLucideIcons.history, label: 'تاریخچهٔ بازی‌ها و امتیاز', onTap: () => context.push('/match-history')),
+                          MenuItem(icon: FLucideIcons.medal, label: 'تورنمنت‌ها', onTap: () => context.push('/tournaments')),
+                          MenuItem(icon: FLucideIcons.users, label: 'تیم‌های من', onTap: () => context.push('/teams')),
+                          MenuItem(icon: FLucideIcons.userPlus, label: 'دعوت‌های تیمی', badge: invites, onTap: () => context.push('/team-inbox')),
+                          MenuItem(icon: FLucideIcons.creditCard, label: 'کارت بانکی', onTap: () => context.push('/bank-card')),
+                          MenuItem(icon: FLucideIcons.lifeBuoy, label: 'پشتیبانی', onTap: () => context.push('/support')),
+                          MenuItem(icon: FLucideIcons.pencil, label: 'ویرایش پروفایل', onTap: () => context.push('/edit-profile')),
+                          MenuItem(icon: FLucideIcons.shield, label: 'حریم خصوصی', onTap: () => context.push('/privacy')),
+                          MenuItem(icon: FLucideIcons.settings, label: 'تنظیمات', onTap: () => context.push('/settings')),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      KzButton(
+                        label: 'خروج از حساب',
+                        icon: FLucideIcons.logOut,
+                        variant: KzButtonVariant.danger,
+                        onPressed: () => _logout(context, ref),
+                      ),
+                      const SizedBox(height: 14),
+                      _GameAccount(user: user),
+                      if (badges.value?.isNotEmpty ?? false) ...[
+                        const SizedBox(height: 14),
+                        BadgeStrip(badges: badges.requireValue),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Hero extends StatelessWidget {
+  const _Hero({required this.user, required this.rank});
+
+  final Me user;
+  final MyRank? rank;
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassCard(
+      radius: KzRadius.hero,
+      tint: GlassTint.blue,
+      padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text('KILLZONE', textDirection: TextDirection.ltr, style: KzText.latinMono.copyWith(color: KzColors.textMuted, letterSpacing: 2)),
+                        const SizedBox(width: 8),
+                        StatusPill(label: user.statusLabel.isEmpty ? 'بازیکن' : user.statusLabel, color: KzColors.mint),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(user.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: KzText.title.copyWith(fontSize: 24, fontWeight: FontWeight.w800)),
+                    Text('@${user.codmUsername}', textDirection: TextDirection.ltr, style: KzText.body.copyWith(color: KzColors.link)),
+                    Text(Fa.digits(user.phone), style: KzText.caption),
+                  ],
+                ),
+              ),
+              FramedAvatar(avatarKey: user.avatar, size: 100),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(child: _MiniStat(label: 'نام کاربری بازی', value: user.codmUsername)),
+              const SizedBox(width: 8),
+              Expanded(child: _MiniStat(label: 'رده', value: rank?.tier?.name ?? '—')),
+              const SizedBox(width: 8),
+              Expanded(child: _MiniStat(label: 'رتبه', value: rank?.positionInTier == null ? '—' : '#${Fa.digits(rank!.positionInTier!)}')),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MiniStat extends StatelessWidget {
+  const _MiniStat({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 52,
+      decoration: BoxDecoration(
+        color: const Color(0x14FFFFFF),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: KzColors.edgeSoft),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(label, style: KzText.caption.copyWith(fontSize: 9.5)),
+          Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: KzText.small.copyWith(color: KzColors.text, fontWeight: FontWeight.w700)),
+        ],
+      ),
+    );
+  }
+}
+
+class StatTile extends StatelessWidget {
+  const StatTile({super.key, required this.icon, required this.label, required this.value, this.color = KzColors.text});
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassCard(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Icon(icon, size: 18, color: KzColors.link),
+          const SizedBox(height: 6),
+          Text(label, style: KzText.caption),
+          Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: KzText.headline.copyWith(color: color, fontWeight: FontWeight.w800)),
+        ],
+      ),
+    );
+  }
+}
+
+class _Stats extends StatelessWidget {
+  const _Stats({required this.user, required this.rank, required this.publicProfile, required this.badges});
+
+  final Me user;
+  final MyRank? rank;
+  final PublicProfile? publicProfile;
+  final int? badges;
+
+  @override
+  Widget build(BuildContext context) {
+    final tiles = [
+      StatTile(icon: FLucideIcons.star, label: 'امتیاز', value: Fa.number(rank?.score ?? user.score), color: KzColors.gold),
+      StatTile(
+        icon: FLucideIcons.gamepad2,
+        label: 'بازی تکمیل‌شده',
+        value: publicProfile?.completedMatches == null ? '—' : Fa.number(publicProfile!.completedMatches!),
+      ),
+      StatTile(icon: FLucideIcons.award, label: 'نشان‌ها', value: badges == null ? '—' : Fa.number(badges!)),
+      StatTile(
+        icon: FLucideIcons.trendingUp,
+        label: rank?.nextTier == null ? 'ردهٔ بعد' : 'تا ${rank!.nextTier!.name}',
+        value: rank?.pointsToNextTier == null ? '—' : Fa.number(rank!.pointsToNextTier!),
+      ),
+    ];
+    return GridView.count(
+      crossAxisCount: 2,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: 8,
+      crossAxisSpacing: 8,
+      childAspectRatio: 1.9,
+      children: tiles,
+    );
+  }
+}
+
+class _GameAccount extends StatelessWidget {
+  const _GameAccount({required this.user});
+
+  final Me user;
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('حساب بازی', style: KzText.section),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              const Icon(FLucideIcons.gamepad2, color: KzColors.link, size: 20),
+              const SizedBox(width: 10),
+              Text(user.codmUsername, style: KzText.bodyStrong),
+              const Spacer(),
+              Text('CODM · ${user.codmUid}', textDirection: TextDirection.ltr, style: KzText.caption),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class BadgeStrip extends StatelessWidget {
+  const BadgeStrip({super.key, required this.badges});
+
+  final List<Badge> badges;
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('دستاوردها', style: KzText.section),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final b in badges)
+                Tooltip(
+                  message: b.description ?? b.name,
+                  child: Container(
+                    height: 34,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: const Color(0x1FFFC53D),
+                      borderRadius: BorderRadius.circular(17),
+                      border: Border.all(color: const Color(0x66FFC53D)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(FLucideIcons.award, size: 16, color: KzColors.gold),
+                        const SizedBox(width: 6),
+                        Text(b.name, style: KzText.small.copyWith(color: KzColors.gold, fontWeight: FontWeight.w700)),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

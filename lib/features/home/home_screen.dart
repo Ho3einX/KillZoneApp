@@ -1,0 +1,453 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forui/forui.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../app/providers.dart';
+import '../../core/format/persian.dart';
+import '../../data/models/home.dart';
+import '../../data/models/misc.dart';
+import '../../data/models/room.dart';
+import '../../ui/theme.dart';
+import '../../ui/widgets/chips.dart';
+import '../../ui/widgets/feedback.dart';
+import '../../ui/widgets/glass.dart';
+import '../../ui/widgets/header.dart';
+import '../../ui/widgets/media.dart';
+import '../../ui/widgets/room_card.dart';
+import '../../ui/widgets/states.dart';
+import '../notifications/unread_provider.dart';
+import '../profile/profile_providers.dart';
+import 'brand_bar.dart';
+
+final homeProvider = FutureProvider.autoDispose<HomeData>((ref) async {
+  final data = await ref.watch(roomsRepositoryProvider).home();
+  ref.read(unreadCountProvider.notifier).set(data.unread.count);
+  return data;
+});
+
+enum HomeRoomFilter { all, battleRoyale, multiplayer, free }
+
+class HomeScreen extends ConsumerStatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  HomeRoomFilter _filter = HomeRoomFilter.all;
+
+  Future<void> _refresh() async {
+    ref.invalidate(meProvider);
+    ref.invalidate(pendingInvitationsProvider);
+    await ref.refresh(homeProvider.future);
+  }
+
+  List<Room> _rooms(HomeRooms rooms) => switch (_filter) {
+    HomeRoomFilter.all => rooms.rooms(),
+    HomeRoomFilter.battleRoyale => rooms.rooms(gameType: 'battle_royale'),
+    HomeRoomFilter.multiplayer => rooms.rooms(gameType: 'multiplayer'),
+    HomeRoomFilter.free => rooms.rooms().where((r) => r.isFree).toList(),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final home = ref.watch(homeProvider);
+    return SafeArea(
+      bottom: false,
+      child: KzRefresh(
+        onRefresh: _refresh,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            AsyncSliverBody<HomeData>(
+              value: home,
+              onRetry: () => ref.invalidate(homeProvider),
+              data: (data) => [
+                SliverToBoxAdapter(child: _ProfilePanel(data: data)),
+                if (data.announcements.isNotEmpty)
+                  SliverToBoxAdapter(child: _Announcements(items: data.announcements)),
+                const SliverToBoxAdapter(child: SectionTitle('روم‌های شما', dotColor: KzColors.mint)),
+                SliverToBoxAdapter(
+                  child: data.myActiveRooms.isEmpty
+                      ? Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: GlassCard(
+                            child: Row(
+                              children: [
+                                const Icon(FLucideIcons.swords, color: KzColors.textMuted),
+                                const SizedBox(width: 12),
+                                Expanded(child: Text('هنوز در رومی ثبت‌نام نکرده‌اید.', style: KzText.bodyRegular)),
+                                KzTextLinkButton(label: 'روم‌ها', onTap: () => context.go('/rooms')),
+                              ],
+                            ),
+                          ),
+                        )
+                      : _RoomStrip(rooms: data.myActiveRooms),
+                ),
+                if (data.latestDeposits.isNotEmpty) ...[
+                  const SliverToBoxAdapter(child: SectionTitle('آخرین واریزی‌ها', dotColor: KzColors.gold)),
+                  SliverToBoxAdapter(child: _DepositStrip(items: data.latestDeposits)),
+                ],
+                SliverToBoxAdapter(
+                  child: SectionTitle(
+                    'روم‌ها',
+                    dotColor: KzColors.gold,
+                    trailing: GestureDetector(
+                      onTap: () => context.go('/rooms'),
+                      child: const DirectionalIcon(FLucideIcons.chevronRight, size: 20, color: KzColors.textMuted),
+                    ),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: ChipBar<HomeRoomFilter>(
+                    options: const [
+                      (HomeRoomFilter.all, 'همه'),
+                      (HomeRoomFilter.battleRoyale, 'بتل'),
+                      (HomeRoomFilter.multiplayer, 'مولتی'),
+                      (HomeRoomFilter.free, 'رایگان'),
+                    ],
+                    selected: _filter,
+                    onChanged: (f) => setState(() => _filter = f),
+                  ),
+                ),
+                const SliverToBoxAdapter(child: SizedBox(height: 12)),
+                SliverToBoxAdapter(
+                  child: Builder(
+                    builder: (context) {
+                      final rooms = _rooms(data.availableRooms);
+                      if (rooms.isEmpty) {
+                        return const EmptyView(title: 'رومی برای نمایش نیست', message: 'روم‌های جدید به‌زودی منتشر می‌شوند.', icon: FLucideIcons.swords);
+                      }
+                      return _RoomStrip(rooms: rooms);
+                    },
+                  ),
+                ),
+                const SliverToBoxAdapter(child: SizedBox(height: 120)),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class KzTextLinkButton extends StatelessWidget {
+  const KzTextLinkButton({super.key, required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.all(6),
+      child: Text(label, style: KzText.small.copyWith(color: KzColors.link, fontWeight: FontWeight.w700)),
+    ),
+  );
+}
+
+class _ProfilePanel extends ConsumerWidget {
+  const _ProfilePanel({required this.data});
+
+  final HomeData data;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final codmUid = ref.watch(meProvider.select((v) => v.value?.codmUid));
+    final profile = data.profile;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      child: GlassCard(
+        radius: KzRadius.hero,
+        tint: GlassTint.blue,
+        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+        child: Column(
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _BalancePill(amount: data.wallet.available, onTap: () => context.push('/deposit')),
+                const Spacer(),
+                Flexible(
+                  flex: 4,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(profile.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: KzText.headline),
+                      if (codmUid != null && codmUid.isNotEmpty)
+                        GestureDetector(
+                          onTap: () async {
+                            await Clipboard.setData(ClipboardData(text: codmUid));
+                            if (context.mounted) context.showSuccess('شناسهٔ بازی کپی شد.');
+                          },
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(FLucideIcons.copy, size: 12, color: KzColors.textMuted),
+                              const SizedBox(width: 4),
+                              Text(codmUid, textDirection: TextDirection.ltr, style: KzText.caption),
+                            ],
+                          ),
+                        ),
+                      if (profile.rank != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: StatusPill(
+                            label: '${profile.rank!.name} · ${Fa.number(profile.score)} امتیاز',
+                            color: KzColors.gold,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                GestureDetector(
+                  onTap: () => context.go('/profile'),
+                  child: FramedAvatar(avatarKey: profile.avatar, size: 86),
+                ),
+              ],
+            ),
+            if (data.banners.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              SizedBox(
+                height: 82,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: data.banners.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 14),
+                  itemBuilder: (context, i) => _BannerBubble(banner: data.banners[i]),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BalancePill extends StatelessWidget {
+  const _BalancePill({required this.amount, required this.onTap});
+
+  final int amount;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 34,
+      padding: const EdgeInsetsDirectional.only(start: 4, end: 4),
+      decoration: BoxDecoration(
+        color: const Color(0x66000000),
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: KzColors.edge, width: 0.75),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 26,
+            height: 26,
+            decoration: const BoxDecoration(shape: BoxShape.circle, gradient: KzColors.goldGradient),
+            child: const Icon(FLucideIcons.dollarSign, size: 15, color: Color(0xFF5A3A00)),
+          ),
+          const SizedBox(width: 6),
+          Text(Fa.number(amount), style: KzText.body.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(width: 6),
+          Semantics(
+            button: true,
+            label: 'واریز',
+            child: GestureDetector(
+              onTap: onTap,
+              child: Container(
+                width: 26,
+                height: 26,
+                decoration: const BoxDecoration(shape: BoxShape.circle, gradient: KzColors.blueGradient),
+                child: const Icon(FLucideIcons.plus, size: 16, color: Colors.white),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BannerBubble extends StatelessWidget {
+  const _BannerBubble({required this.banner});
+
+  final HomeBanner banner;
+
+  Future<void> _open(BuildContext context) async {
+    final action = banner.action;
+    final value = action.value;
+    switch (action.type) {
+      case 'room' || 'tournament' when value != null:
+        await context.push('/room/$value');
+      case 'external_url' when value != null:
+        final uri = Uri.tryParse(value);
+        if (uri != null && uri.scheme == 'https') {
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
+        }
+      case 'internal_screen' when value != null:
+        final path = switch (value) {
+          'wallet' => '/wallet',
+          'rooms' => '/rooms',
+          'tournaments' => '/tournaments',
+          'leaderboard' || 'rankings' => '/leaderboard',
+          'support' || 'tickets' => '/support',
+          'profile' => '/profile',
+          'notifications' => '/notifications',
+          _ => null,
+        };
+        if (path != null && context.mounted) context.go(path);
+      default:
+        break;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () => _open(context),
+      child: SizedBox(
+        width: 76,
+        child: Column(
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              padding: const EdgeInsets.all(2.5),
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(colors: [Color(0xFFFFF27A), Color(0xFFF5C400)]),
+              ),
+              child: ClipOval(
+                child: ServerImage(fileId: banner.imageFileId, fallbackAsset: 'assets/images/banners/br_gold.webp'),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(banner.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: KzText.caption.copyWith(color: KzColors.text)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Announcements extends StatelessWidget {
+  const _Announcements({required this.items});
+
+  final List<Announcement> items;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+      child: Column(
+        children: [
+          for (final a in items)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: GlassCard(
+                tint: GlassTint.gold,
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(FLucideIcons.megaphone, color: KzColors.gold, size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(a.title, style: KzText.bodyStrong),
+                          const SizedBox(height: 2),
+                          Text(a.body, style: KzText.small),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RoomStrip extends StatelessWidget {
+  const _RoomStrip({required this.rooms});
+
+  final List<Room> rooms;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 262,
+      child: ListView.separated(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        scrollDirection: Axis.horizontal,
+        itemCount: rooms.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 10),
+        itemBuilder: (context, i) => RoomMiniCard(room: rooms[i], onOpen: () => context.push('/room/${rooms[i].id}')),
+      ),
+    );
+  }
+}
+
+class _DepositStrip extends StatelessWidget {
+  const _DepositStrip({required this.items});
+
+  final List<PublicDeposit> items;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 64,
+      child: ListView.separated(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        scrollDirection: Axis.horizontal,
+        itemCount: items.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 10),
+        itemBuilder: (context, i) {
+          final d = items[i];
+          return GlassCard(
+            radius: 16,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: const BoxDecoration(shape: BoxShape.circle, gradient: KzColors.goldGradient),
+                  child: const Icon(FLucideIcons.coins, color: Color(0xFF5A3A00), size: 20),
+                ),
+                const SizedBox(width: 10),
+                Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${d.displayName} · ${Fa.toman(d.amount)}',
+                      textDirection: TextDirection.rtl,
+                      style: KzText.small.copyWith(color: KzColors.gold, fontWeight: FontWeight.w700),
+                    ),
+                    Text(Fa.relative(d.approvedAt), style: KzText.caption),
+                  ],
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}

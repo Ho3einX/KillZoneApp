@@ -1,16 +1,18 @@
-import 'package:material_ui/material_ui.dart';
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'app/app.dart';
 
 void main() {
-  runApp(const MainApp());
-}
-
-class MainApp extends StatelessWidget {
-  const MainApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const MaterialApp(
-      home: Scaffold(body: Center(child: Text('Hello World!'))),
-    );
-  }
+  WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(() async* {
+    final ofl = await rootBundle.loadString('assets/fonts/vazirmatn/OFL.txt');
+    yield LicenseEntryWithLineBreaks(const ['Vazirmatn'], ofl);
+  });
+  unawaited(SystemChrome.setPreferredOrientations(const [DeviceOrientation.portraitUp]));
+  runApp(ProviderScope(retry: (_, _) => null, child: const KillZoneApp()));
 }
