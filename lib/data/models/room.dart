@@ -210,6 +210,7 @@ class Room {
   final MyRegistration? myRegistration;
 
   bool get isTeamFormat => slotSize > 1;
+  bool get isBattleRoyale => gameType == 'battle_royale';
   bool get isOpen => status == 'open';
   bool get isRegistered => myRegistration?.isActive ?? false;
   bool get canMoveSeat => status == 'open' || status == 'full' || status == 'locked';

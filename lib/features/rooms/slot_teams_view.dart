@@ -15,6 +15,7 @@ enum SlotTeamPalette { blue, red }
 abstract final class SlotTeamStyle {
   static const designWidth = 339.0;
   static const designCell = 107.35;
+  static const designShortRowCell = 114.0;
   static const designAvatar = 74.0;
   static const frame = Color(0xFF070C10);
   static const avatarStroke = Color(0xFFDCE0E2);
@@ -235,7 +236,12 @@ class SlotTeamPanel extends StatelessWidget {
                   children: [
                     for (final seat in rows[r])
                       SizedBox(
-                        width: cell,
+                        width: rows[r].length < perRow
+                            ? math.min(
+                                cell * SlotTeamStyle.designShortRowCell / SlotTeamStyle.designCell,
+                                width / rows[r].length,
+                              )
+                            : cell,
                         child: SlotSeat(
                           seat: seat,
                           size: avatar,

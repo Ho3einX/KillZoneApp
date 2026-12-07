@@ -29,8 +29,8 @@ Version `1.0.0+1`, tag `v1.0.0`. Signed release APKs per ABI (`arm64-v8a`, `arme
 
 - Sign-in with any valid email address and a five-digit emailed code, with one-tap paste of the code.
 - Lobby seat picker: tap a free seat to register (or move), random seating when no seat is chosen, live seat counts per team slot.
-- Lobby redesigned from the Figma Room and Room Multi frames: a player header with the framed avatar, name, copyable UID and the room tagline with its capacity bar; Battle Royale rooms show `TM | n` slot cards with framed avatars, corner-bracket empty seats, a blue frame on your own seat and amber «رزرو» seats; multiplayer rooms show each slot as a blue or red team panel, with the angular VS divider when two teams face each other.
-- Sit as a team: invite one player, a team member or anyone else, to the free seat next to you; the invitee accepts or rejects from the invitation inbox, which shows who invited them.
+- Lobby redesigned from the Figma Room and Room Multi frames: a player header with the framed avatar, name, copyable UID and the room tagline with its capacity bar; Battle Royale rooms show `TM | n` slot cards with plain square avatars, corner-bracket empty seats, the rank frame only on your own seat and a slightly lighter fill on your own team's card; multiplayer rooms show each slot as a blue or red team panel, five-player teams seated three over two as in the Figma Teammates frame, with the angular VS divider when two teams face each other.
+- Sit as a team (multiplayer rooms): invite one player, a team member or anyone else, to the free seat next to you; the invitee accepts or rejects from the invitation inbox, which shows who invited them.
 - Step-by-step profile completion after the first sign-in.
 - Cupertino icons app-wide with filled icons for the active tab, a 3D skull crosshair launcher icon, adaptive icon and launch screen.
 - Banners, the skull avatar, the avatar frame and the background re-exported from the original Figma image fills where they are sharper than the earlier Real-ESRGAN upscales, stored as WebP (quality 90); the background covers the screen instead of tiling.
@@ -38,7 +38,7 @@ Version `1.0.0+1`, tag `v1.0.0`. Signed release APKs per ABI (`arm64-v8a`, `arme
 
 ## Backend requirement
 
-This release needs the KILLZONE backend at commit `3145b30` or later: five-digit email OTP, sign-in and sign-up with any valid email address, and the sit-as-a-team invitation changes (inviter and invitee on invitations, sent invitations per room, pending invitations per slot). Older backends send six-digit codes and accept only Gmail addresses, and the seat invitation flow will fail against them.
+This release needs the KILLZONE backend at commit `3145b30` or later: five-digit email OTP, sign-in and sign-up with any valid email address, and the sit-as-a-team invitation changes (inviter and invitee on invitations, sent invitations per room, pending invitations per slot). Older backends send six-digit codes and accept only Gmail addresses, and the seat invitation flow will fail against them. Five-player multiplayer teams (5v5) need a backend that accepts `team_format` `five` (slot size 5); the app lays out whatever `slot_size` the room reports.
 
 ## Screenshots
 
@@ -58,7 +58,7 @@ Captured at 360×800 dp against a local backend with seeded data.
     <td align="center"><img src="docs/screenshots/08_profile.png" width="200" alt="Profile"><br>Profile</td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/09_seat_picker.png" width="200" alt="Seat picker"><br>Multiplayer lobby, blue and red teams</td>
+    <td align="center"><img src="docs/screenshots/09_seat_picker.png" width="200" alt="Seat picker"><br>Multiplayer 5v5 lobby, blue and red teams</td>
     <td align="center"><img src="docs/screenshots/10_br_slots.png" width="200" alt="Battle Royale slots"><br>Battle Royale lobby, TM | n slots</td>
   </tr>
 </table>
@@ -189,8 +189,8 @@ It requests an OTP, reads the five-digit code from the mail catcher's `.eml` fil
 
 - The lobby (`/room/{id}/lobby`) shows every team slot with its seats. A free seat is a `+`; taking it registers the player there (`POST /rooms/{id}/register` with `slot_number` and `seat_number`) after a confirmation that shows the entry fee. A registered player taps another free seat to move (`POST /rooms/{id}/slots/move`) until the room locks movement.
 - **Random seat** registers without a seat, and the server seats the player in a free seat at random.
-- **Sit as a team** on a slot with at least two free seats (one when the player already sits there): the player picks one invitee, a member of one of their teams or any player by player ID, takes a seat in that slot and sends `POST /rooms/{id}/invitations`. The invitee sees the invitation with the inviter's name in the invitation inbox and accepts or rejects it there; accepting seats them in the same slot.
-- **Invite a teammate next to me** on the "my status" card does the same for the player's current slot.
+- **Sit as a team** (multiplayer rooms only; Battle Royale rooms have no team seating, reserved seats or full-team status) on a slot with at least two free seats (one when the player already sits there): the player picks one invitee, a member of one of their teams or any player by player ID, takes a seat in that slot and sends `POST /rooms/{id}/invitations`. The invitee sees the invitation with the inviter's name in the invitation inbox and accepts or rejects it there; accepting seats them in the same slot.
+- **Invite a teammate next to me** on the "my status" card does the same for the player's current slot in multiplayer rooms.
 - A team leader can still register the whole team into an empty slot (`POST /rooms/{id}/team-registrations`).
 
 ## Release build and signing

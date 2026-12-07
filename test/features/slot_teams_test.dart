@@ -146,7 +146,7 @@ void main() {
     expect(shape(7), [3, 3, 1]);
   });
 
-  testWidgets('two team slots render the blue and red versus panels with the VS divider', (tester) async {
+  testWidgets('a 5v5 room renders blue and red versus panels of five seats with the VS divider', (tester) async {
     final backend = _Backend(
       room: _room(format: 'squad', slotSize: 5, slotCount: 2, registered: 4),
       slots: [
@@ -180,11 +180,30 @@ void main() {
     expect(find.text('رزرو'), findsOneWidget);
     expect(find.descendant(of: find.byType(SlotTeamsView), matching: find.text('خالی')), findsNWidgets(5));
 
+    for (final slot in [1, 2]) {
+      expect(
+        find.descendant(
+          of: find.byWidgetPredicate((w) => w is SlotTeamPanel && w.slot.slotNumber == slot),
+          matching: find.byType(SlotSeat),
+        ),
+        findsNWidgets(5),
+      );
+    }
     final first = tester.getRect(_seatFinder(1, 1));
     final second = tester.getRect(_seatFinder(1, 2));
+    final third = tester.getRect(_seatFinder(1, 3));
     final fourth = tester.getRect(_seatFinder(1, 4));
+    final fifth = tester.getRect(_seatFinder(1, 5));
     expect(first.top, second.top);
+    expect(third.top, first.top);
     expect(fourth.top, greaterThan(first.bottom));
+    expect(fifth.top, fourth.top);
+    expect((fourth.center.dx + fifth.center.dx) / 2, closeTo(second.center.dx, 1));
+    expect((fifth.center.dx - fourth.center.dx).abs(), greaterThan((second.center.dx - first.center.dx).abs()));
+    final top = first.expandToInclude(third);
+    final bottom = fourth.expandToInclude(fifth);
+    expect(bottom.left, greaterThan(top.left));
+    expect(bottom.right, lessThan(top.right));
     final avatar = tester.getSize(find.descendant(of: _seatFinder(1, 1), matching: find.byType(Image)));
     expect(avatar.width, closeTo(avatar.height, 0.01));
     expect(avatar.width, greaterThan(60));
@@ -264,7 +283,7 @@ void main() {
     expect(find.byType(SlotTeamPanel), findsNWidgets(4));
   });
 
-  testWidgets('a battle royale squad room shows TM | n cards two per row with framed, own and empty seats', (
+  testWidgets('a battle royale squad room frames only my seat, tints my card and has no reserve or team status', (
     tester,
   ) async {
     final backend = _Backend(
@@ -314,12 +333,39 @@ void main() {
         .map((p) => p is ResizeImage ? p.imageProvider : p)
         .whereType<AssetImage>()
         .map((p) => p.assetName);
-    expect(assets(_brSeat(1, 1)), contains(BrSlotStyle.blueFrame));
-    expect(assets(_brSeat(1, 2)), contains(BrSlotStyle.goldFrame));
+    expect(assets(_brSeat(1, 1)), contains(BrSlotStyle.myFrame));
+    for (final other in [_brSeat(1, 2), _brSeat(1, 3), _brSeat(1, 4), _brSeat(2, 1)]) {
+      expect(assets(other), isNot(contains(BrSlotStyle.myFrame)));
+      expect(find.descendant(of: other, matching: find.byKey(const ValueKey('br-seat-plain'))), findsOneWidget);
+    }
+    expect(find.byKey(const ValueKey('br-seat-framed')), findsOneWidget);
     expect(assets(_brSeat(2, 2)), contains(BrSlotStyle.emptySeat));
-    expect(find.text('رزرو'), findsOneWidget);
+    expect(find.text('رزرو'), findsNothing);
     expect(find.text('Gold Team'), findsOneWidget);
-    expect(find.text('تیم کامل'), findsOneWidget);
+    expect(find.text('تیم کامل'), findsNothing);
+    expect(find.textContaining('جای خالی'), findsNothing);
+    expect(find.text('نشستن تیمی'), findsNothing);
+    expect(find.textContaining('رزرو برای دعوت'), findsNothing);
+
+    BoxDecoration cardFill(int slot) => tester
+        .widgetList<DecoratedBox>(
+          find.descendant(
+            of: find.byWidgetPredicate((w) => w is BrSlotCard && w.slot.slotNumber == slot),
+            matching: find.byType(DecoratedBox),
+          ),
+        )
+        .map((d) => d.decoration)
+        .whereType<BoxDecoration>()
+        .firstWhere((d) => d.borderRadius != null);
+    expect(cardFill(1).color, BrSlotStyle.mineCard);
+    expect(cardFill(1).border, isNull);
+    expect(cardFill(2).color, BrSlotStyle.card);
+    expect(cardFill(2).border, isNull);
+    expect(BrSlotStyle.mineCard, isNot(BrSlotStyle.card));
+
+    await tester.tap(_brSeat(2, 4));
+    await pumpFor(tester);
+    expect(find.text('ثبت‌نام در این جایگاه'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

@@ -174,7 +174,7 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
   }
 
   bool _canSitAsTeam(Room room, RoomSlots slots, Slot slot, String? myId) {
-    if (!room.isTeamFormat || !room.isOpen || slots.movementLocked) return false;
+    if (room.isBattleRoyale || !room.isTeamFormat || !room.isOpen || slots.movementLocked) return false;
     final inSlot = room.isRegistered && slot.hasPlayer(myId);
     return slot.openCount >= (inSlot ? 1 : 2);
   }
@@ -291,12 +291,12 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
                           child: _MyStatus(
                             room: room,
                             busy: _busy,
-                            onInvite: room.isTeamFormat && room.isOpen
+                            onInvite: room.isTeamFormat && !room.isBattleRoyale && room.isOpen
                                 ? () => _inviteToMySlot(room, slots.value)
                                 : null,
                           ),
                         ),
-                      if (room.isRegistered && room.isTeamFormat)
+                      if (room.isRegistered && room.isTeamFormat && !room.isBattleRoyale)
                         SliverToBoxAdapter(child: SentInvitationsList(roomId: room.id)),
                       if (room.isOpen && !room.isRegistered)
                         SliverToBoxAdapter(
@@ -310,15 +310,13 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
                             const SliverToBoxAdapter(
                               child: EmptyView(title: 'جایگاهی تعریف نشده است', icon: KzIcons.layoutGrid),
                             )
-                          else if (room.gameType == 'battle_royale')
+                          else if (room.isBattleRoyale)
                             SliverToBoxAdapter(
                               child: BrSlotGrid(
                                 room: room,
                                 slots: s,
                                 myId: myId,
                                 onSeat: (slot, seat) => _onSeat(room, s, slot, seat),
-                                onSitAsTeam: (slot) =>
-                                    _canSitAsTeam(room, s, slot, myId) ? () => _sitAsTeam(room, s, slot) : null,
                               ),
                             )
                           else
@@ -332,7 +330,7 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
                                     _canSitAsTeam(room, s, slot, myId) ? () => _sitAsTeam(room, s, slot) : null,
                               ),
                             ),
-                          const SliverToBoxAdapter(child: _Legend()),
+                          SliverToBoxAdapter(child: _Legend(showReserved: !room.isBattleRoyale)),
                         ],
                       ),
                     ],
@@ -616,7 +614,9 @@ class _MyStatus extends StatelessWidget {
 }
 
 class _Legend extends StatelessWidget {
-  const _Legend();
+  const _Legend({required this.showReserved});
+
+  final bool showReserved;
 
   @override
   Widget build(BuildContext context) {
@@ -642,7 +642,7 @@ class _Legend extends StatelessWidget {
           item(SlotTeamStyle.avatarStroke, 'ثبت‌نام‌شده'),
           item(KzColors.blueSky, 'جایگاه من'),
           item(KzColors.textMuted, 'خالی'),
-          item(KzColors.amber, 'رزرو برای دعوت'),
+          if (showReserved) item(KzColors.amber, 'رزرو برای دعوت'),
         ],
       ),
     );
@@ -709,7 +709,7 @@ class _JoinBar extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              room.isTeamFormat
+              room.isTeamFormat && !room.isBattleRoyale
                   ? 'روی هر صندلی خالی بزن تا همان‌جا بنشینی، یا با «نشستن تیمی» کنار یک هم‌تیمی جا بگیر.'
                   : 'روی هر صندلی خالی بزن تا همان‌جا بنشینی.',
               style: KzText.small,

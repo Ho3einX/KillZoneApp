@@ -23,14 +23,14 @@ Map<String, Object?> _seat(int n, [Map<String, Object?>? player]) => {
   'registered_with_team': null,
 };
 
-Map<String, Object?> _room({Map<String, Object?>? registration}) => {
+Map<String, Object?> _room({Map<String, Object?>? registration, String game = 'multiplayer'}) => {
   'id': _roomId,
-  'display_name': 'Battle Royale | 60',
+  'display_name': 'Multiplayer | 60',
   'code': 60,
   'kind': 'room',
   'kind_label': 'اتاق',
-  'game_type': 'battle_royale',
-  'game_type_label': 'بتل رویال',
+  'game_type': game,
+  'game_type_label': game,
   'team_format': 'squad',
   'team_format_label': 'اسکواد',
   'player_capacity': 12,
@@ -136,9 +136,10 @@ Map<String, Object?> _invitation(String status, {Map<String, Object?>? inviter, 
 };
 
 class _Backend {
-  _Backend({this.registered = false});
+  _Backend({this.registered = false, this.game = 'multiplayer'});
 
   bool registered;
+  final String game;
   final List<RequestOptions> writes = [];
 
   Future<ResponseBody> handle(RequestOptions o) async {
@@ -149,6 +150,7 @@ class _Backend {
         200,
         ok(
           _room(
+            game: game,
             registration: registered
                 ? {
                     'status': 'registered',
@@ -212,7 +214,9 @@ Finder _button(String label) => find.widgetWithText(KzButton, label);
 void main() {
   setUpAll(loadKzFonts);
 
-  testWidgets('seat picker shows free, reserved and sit-as-team only where enough seats are open', (tester) async {
+  testWidgets('multiplayer seat picker shows free, reserved and sit-as-team only where enough seats are open', (
+    tester,
+  ) async {
     final backend = _Backend();
     await pumpRoutes(
       tester,
@@ -225,10 +229,48 @@ void main() {
 
     expect(find.text('صندلی‌ات را انتخاب کن'), findsOneWidget);
     expect(_button('نشستن تصادفی'), findsOneWidget);
-    expect(find.text('نشستن تیمی'), findsNWidgets(2));
-    expect(find.byKey(const ValueKey('br-slot-grid')), findsOneWidget);
+    expect(_button('نشستن تیمی'), findsNWidgets(2));
+    expect(find.byKey(const ValueKey('slot-teams-grid')), findsOneWidget);
     expect(find.text('رزرو'), findsOneWidget);
     expect(find.text('۱ جای خالی'), findsOneWidget);
+  });
+
+  testWidgets('battle royale has no sit-as-team, reserved seats or full-team status', (tester) async {
+    final backend = _Backend(game: 'battle_royale');
+    await pumpRoutes(
+      tester,
+      routes: _routes(),
+      initialLocation: '/lobby',
+      overrides: apiOverrides(AsyncFakeAdapter(backend.handle)),
+      size: const Size(390, 1400),
+    );
+    await pumpFor(tester, frames: 20);
+
+    expect(find.byKey(const ValueKey('br-slot-grid')), findsOneWidget);
+    expect(_button('نشستن تصادفی'), findsOneWidget);
+    expect(find.textContaining('نشستن تیمی'), findsNothing);
+    expect(find.text('رزرو'), findsNothing);
+    expect(find.text('رزرو برای دعوت'), findsNothing);
+    expect(find.text('تیم کامل'), findsNothing);
+    expect(find.textContaining('جای خالی'), findsNothing);
+    expect(find.byType(SitAsTeamSheet), findsNothing);
+  });
+
+  testWidgets('a seated battle royale player gets no teammate invite or sent invitations', (tester) async {
+    final backend = _Backend(registered: true, game: 'battle_royale');
+    await pumpRoutes(
+      tester,
+      routes: _routes(),
+      initialLocation: '/lobby',
+      overrides: apiOverrides(AsyncFakeAdapter(backend.handle)),
+      size: const Size(390, 1600),
+    );
+    await pumpFor(tester, frames: 20);
+
+    expect(find.text('وضعیت من'), findsOneWidget);
+    expect(_button('دعوت هم‌تیمی کنار خودم'), findsNothing);
+    expect(find.text('دعوت‌های من'), findsNothing);
+    expect(backend.writes, isEmpty);
   });
 
   testWidgets('random seating registers without choosing a slot', (tester) async {
@@ -263,7 +305,7 @@ void main() {
     );
     await pumpFor(tester, frames: 20);
 
-    await tester.tap(find.text('نشستن تیمی').first);
+    await tester.tap(_button('نشستن تیمی').first);
     await pumpFor(tester, frames: 20);
     expect(find.text('نشستن تیمی · تیم ۱'), findsOneWidget);
     expect(find.text('Raven'), findsOneWidget);
