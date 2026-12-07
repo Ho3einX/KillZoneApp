@@ -225,7 +225,8 @@ void main() {
 
     expect(find.text('صندلی‌ات را انتخاب کن'), findsOneWidget);
     expect(_button('نشستن تصادفی'), findsOneWidget);
-    expect(_button('نشستن تیمی'), findsNWidgets(2));
+    expect(find.text('نشستن تیمی'), findsNWidgets(2));
+    expect(find.byKey(const ValueKey('br-slot-grid')), findsOneWidget);
     expect(find.text('رزرو'), findsOneWidget);
     expect(find.text('۱ جای خالی'), findsOneWidget);
   });
@@ -262,11 +263,12 @@ void main() {
     );
     await pumpFor(tester, frames: 20);
 
-    await tester.tap(_button('نشستن تیمی').first);
+    await tester.tap(find.text('نشستن تیمی').first);
     await pumpFor(tester, frames: 20);
     expect(find.text('نشستن تیمی · تیم ۱'), findsOneWidget);
     expect(find.text('Raven'), findsOneWidget);
-    expect(find.text('Me'), findsNothing);
+    expect(find.descendant(of: find.byType(SitAsTeamSheet), matching: find.text('Me')), findsNothing);
+    expect(find.text('Me'), findsOneWidget);
 
     await tester.tap(find.text('Raven'));
     await pumpFor(tester, frames: 20);

@@ -25,9 +25,11 @@ import 'package:killzone/features/home/home_screen.dart';
 import 'package:killzone/features/leaderboard/leaderboard_screen.dart';
 import 'package:killzone/features/notifications/notifications_screen.dart';
 import 'package:killzone/features/profile/profile_screen.dart';
+import 'package:killzone/features/rooms/br_slot_grid.dart';
 import 'package:killzone/features/rooms/lobby_screen.dart';
 import 'package:killzone/features/rooms/room_detail_screen.dart';
 import 'package:killzone/features/rooms/rooms_screen.dart';
+import 'package:killzone/features/rooms/slot_teams_view.dart';
 import 'package:killzone/features/wallet/wallet_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -99,6 +101,7 @@ late _LiveQueueAdapter _adapter;
 late _MemoryStore _store;
 late String _roomId;
 late String _lobbyRoomId;
+late String _brRoomId;
 
 Future<void> _loadFonts() async {
   await loadKzFonts();
@@ -170,6 +173,11 @@ Future<void> _capture(WidgetTester tester, String name) async {
   expect(tester.takeException(), isNull);
 }
 
+Future<void> _scrollTo(WidgetTester tester, Finder target) async {
+  await tester.runAsync(() => Scrollable.ensureVisible(tester.element(target)));
+  await tester.pump(const Duration(milliseconds: 300));
+}
+
 Future<void> _pumpScreen(
   WidgetTester tester,
   String location, {
@@ -208,9 +216,11 @@ void main() {
     HttpOverrides.global = null;
     await _loadFonts();
     final user = jsonDecode(_userFile.readAsStringSync()) as Map<String, Object?>;
-    final rooms = (jsonDecode(_roomsFile.readAsStringSync()) as Map<String, Object?>)['rooms']! as List<Object?>;
+    final roomsJson = jsonDecode(_roomsFile.readAsStringSync()) as Map<String, Object?>;
+    final rooms = roomsJson['rooms']! as List<Object?>;
     _roomId = rooms.last!.toString();
-    _lobbyRoomId = (Platform.environment['KZ_SHOT_LOBBY'] ?? rooms[1]!).toString();
+    _lobbyRoomId = (Platform.environment['KZ_SHOT_LOBBY'] ?? roomsJson['lobby'] ?? rooms[1]!).toString();
+    _brRoomId = (Platform.environment['KZ_SHOT_BR'] ?? roomsJson['br'] ?? rooms.first!).toString();
     _store = _MemoryStore(
       AuthTokens(
         accessToken: 'expired',
@@ -277,6 +287,13 @@ void main() {
 
   testWidgets('09 seat picker', (tester) async {
     await _pumpScreen(tester, '/lobby', pages: {'/lobby': (_) => LobbyScreen(roomId: _lobbyRoomId)});
+    await _scrollTo(tester, find.byType(SlotTeamsView));
     await _capture(tester, '09_seat_picker');
+  });
+
+  testWidgets('10 br slots', (tester) async {
+    await _pumpScreen(tester, '/lobby', pages: {'/lobby': (_) => LobbyScreen(roomId: _brRoomId)});
+    await _scrollTo(tester, find.byType(BrSlotGrid));
+    await _capture(tester, '10_br_slots');
   });
 }

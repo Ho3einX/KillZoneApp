@@ -24,6 +24,8 @@ import '../../ui/widgets/states.dart';
 import '../home/home_screen.dart';
 import '../profile/profile_providers.dart';
 import 'room_providers.dart';
+import 'br_slot_grid.dart';
+import 'slot_teams_view.dart';
 import '../../ui/icons.dart';
 
 class LobbyScreen extends ConsumerStatefulWidget {
@@ -258,39 +260,20 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
   Widget build(BuildContext context) {
     final room = ref.watch(roomProvider(widget.roomId));
     final slots = ref.watch(roomSlotsProvider(widget.roomId));
-    final myId = ref.watch(meProvider.select((v) => v.value?.id));
+    final me = ref.watch(meProvider).value;
+    final myId = me?.id;
     final roomValue = room.value;
     return KzScaffold(
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-            child: Row(
-              children: [
-                const KzBackButton(),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    roomValue?.displayName ?? 'لابی روم',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: KzText.headline,
-                  ),
-                ),
-                if (roomValue != null && roomValue.isRegistered && roomValue.refundPolicy.leaveAllowed)
-                  GlassCircleButton(
-                    semanticLabel: 'لغو ثبت‌نام',
-                    icon: const DirectionalIcon(KzIcons.logOut, color: KzColors.redLight, size: 18),
-                    onPressed: _busy ? null : () => _leaveRoom(roomValue),
-                  ),
-                const SizedBox(width: 8),
-                GlassCircleButton(
-                  semanticLabel: 'به‌روزرسانی',
-                  icon: const Icon(KzIcons.refreshCw, size: 18),
-                  onPressed: _reload,
-                ),
-              ],
-            ),
+          _LobbyTopPanel(
+            room: roomValue,
+            me: me,
+            busy: _busy,
+            onRefresh: _reload,
+            onLeave: roomValue != null && roomValue.isRegistered && roomValue.refundPolicy.leaveAllowed
+                ? () => _leaveRoom(roomValue)
+                : null,
           ),
           Expanded(
             child: KzRefresh(
@@ -302,7 +285,7 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
                     value: room,
                     onRetry: _reload,
                     data: (room) => [
-                      SliverToBoxAdapter(child: _LobbyHeader(room: room)),
+                      const SliverToBoxAdapter(child: SizedBox(height: 14)),
                       if (room.isRegistered)
                         SliverToBoxAdapter(
                           child: _MyStatus(
@@ -327,9 +310,9 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
                             const SliverToBoxAdapter(
                               child: EmptyView(title: 'جایگاهی تعریف نشده است', icon: KzIcons.layoutGrid),
                             )
-                          else if (s.slots.length == 2 && room.isTeamFormat)
+                          else if (room.gameType == 'battle_royale')
                             SliverToBoxAdapter(
-                              child: _VersusLayout(
+                              child: BrSlotGrid(
                                 room: room,
                                 slots: s,
                                 myId: myId,
@@ -339,26 +322,14 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
                               ),
                             )
                           else
-                            SliverPadding(
-                              padding: const EdgeInsets.symmetric(horizontal: 12),
-                              sliver: SliverGrid.builder(
-                                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: room.slotSize == 1 ? 3 : 2,
-                                  mainAxisSpacing: 10,
-                                  crossAxisSpacing: 10,
-                                  mainAxisExtent: room.slotSize == 1 ? 118 : 150,
-                                ),
-                                itemCount: s.slots.length,
-                                itemBuilder: (context, i) => _SlotCard(
-                                  room: room,
-                                  slot: s.slots[i],
-                                  myId: myId,
-                                  locked: s.movementLocked,
-                                  onSeat: (seat) => _onSeat(room, s, s.slots[i], seat),
-                                  onSitAsTeam: _canSitAsTeam(room, s, s.slots[i], myId)
-                                      ? () => _sitAsTeam(room, s, s.slots[i])
-                                      : null,
-                                ),
+                            SliverToBoxAdapter(
+                              child: SlotTeamsView(
+                                room: room,
+                                slots: s,
+                                myId: myId,
+                                onSeat: (slot, seat) => _onSeat(room, s, slot, seat),
+                                onSitAsTeam: (slot) =>
+                                    _canSitAsTeam(room, s, slot, myId) ? () => _sitAsTeam(room, s, slot) : null,
                               ),
                             ),
                           const SliverToBoxAdapter(child: _Legend()),
@@ -376,41 +347,202 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
   }
 }
 
-class _LobbyHeader extends StatelessWidget {
-  const _LobbyHeader({required this.room});
+class _LobbyTopPanel extends StatelessWidget {
+  const _LobbyTopPanel({
+    required this.room,
+    required this.me,
+    required this.busy,
+    required this.onRefresh,
+    this.onLeave,
+  });
 
-  final Room room;
+  final Room? room;
+  final Me? me;
+  final bool busy;
+  final Future<void> Function() onRefresh;
+  final VoidCallback? onLeave;
+
+  static const _gradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0x001A1A1A), Color(0xFF0E0E0F)],
+  );
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+    final room = this.room;
+    final me = this.me;
+    final uid = me?.codmUid ?? '';
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: _gradient,
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(20)),
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              StatusPill(label: room.statusLabel, color: roomStatusColor(room.status)),
-              const Spacer(),
-              Text(roomTagline(room), textDirection: TextDirection.ltr, style: KzText.latinMono),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(child: CapacityBar(value: room.fillRatio, height: 4)),
+              const KzBackButton(),
               const SizedBox(width: 10),
-              Text(
-                '${Fa.digits(room.registeredCount)}/${Fa.digits(room.playerCapacity)}',
-                style: KzText.caption.copyWith(color: KzColors.text, fontWeight: FontWeight.w700),
+              FramedAvatar(avatarKey: me?.avatar ?? '', size: 60),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      me?.displayName ?? room?.displayName ?? 'لابی روم',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: KzText.body.copyWith(fontSize: 15, height: 20 / 15, fontWeight: FontWeight.w500),
+                    ),
+                    if (uid.isNotEmpty)
+                      Semantics(
+                        button: true,
+                        label: 'کپی UID',
+                        child: GestureDetector(
+                          onTap: () async {
+                            await Clipboard.setData(ClipboardData(text: uid));
+                            if (context.mounted) context.showSuccess('UID کالاف کپی شد.');
+                          },
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  uid,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textDirection: TextDirection.ltr,
+                                  style: KzText.caption.copyWith(
+                                    fontSize: 11,
+                                    height: 20 / 11,
+                                    color: const Color(0xFF919191),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              const Icon(KzIcons.copy, size: 15, color: Color(0xFF9C9C9C)),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
+              _PanelIcon(
+                label: 'به‌روزرسانی',
+                onTap: onRefresh,
+                child: const Icon(KzIcons.refreshCw, size: 22, color: Color(0xFFA2A2A2)),
+              ),
+              if (onLeave != null)
+                _PanelIcon(
+                  label: 'لغو ثبت‌نام',
+                  onTap: busy ? null : onLeave,
+                  child: const DirectionalIcon(KzIcons.logOut, size: 22, color: Color(0xFFFF383C)),
+                ),
             ],
           ),
-          if (!room.isOpen && !room.isRegistered) ...[
+          if (room != null) ...[
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Text(
+                  roomTagline(room),
+                  textDirection: TextDirection.ltr,
+                  style: KzText.latinMono.copyWith(
+                    fontSize: 11,
+                    height: 20 / 11,
+                    fontWeight: FontWeight.w500,
+                    letterSpacing: 0.4,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(child: _DesignCapacityBar(value: room.fillRatio)),
+                const SizedBox(width: 8),
+                Text(
+                  '${Fa.digits(room.registeredCount)}/${Fa.digits(room.playerCapacity)}',
+                  style: KzText.caption.copyWith(fontSize: 11, height: 20 / 11, color: Colors.white),
+                ),
+              ],
+            ),
             const SizedBox(height: 8),
-            Text('ثبت‌نام این روم بسته است؛ جایگاه‌ها فقط برای مشاهده هستند.', style: KzText.small),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    room.displayName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: KzText.small.copyWith(color: KzColors.text),
+                  ),
+                ),
+                StatusPill(label: room.statusLabel, color: roomStatusColor(room.status)),
+              ],
+            ),
+            if (!room.isOpen && !room.isRegistered) ...[
+              const SizedBox(height: 8),
+              Text('ثبت‌نام این روم بسته است؛ جایگاه‌ها فقط برای مشاهده هستند.', style: KzText.small),
+            ],
           ],
         ],
+      ),
+    );
+  }
+}
+
+class _PanelIcon extends StatelessWidget {
+  const _PanelIcon({required this.label, required this.child, this.onTap});
+
+  final String label;
+  final Widget child;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: SizedBox.square(
+          dimension: 40,
+          child: Center(
+            child: Opacity(opacity: onTap == null ? 0.4 : 1, child: child),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DesignCapacityBar extends StatelessWidget {
+  const _DesignCapacityBar({required this.value});
+
+  final double value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 12,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(color: const Color(0x2B2F2F2F), borderRadius: BorderRadius.circular(15)),
+      alignment: AlignmentDirectional.centerStart,
+      child: FractionallySizedBox(
+        widthFactor: value.clamp(0, 1),
+        child: Container(
+          height: 3,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(15),
+            gradient: const LinearGradient(colors: [Color(0x2B5F53FF), Color(0x2BFF0000)]),
+          ),
+        ),
       ),
     );
   }
@@ -483,260 +615,6 @@ class _MyStatus extends StatelessWidget {
   }
 }
 
-class _SlotCard extends StatelessWidget {
-  const _SlotCard({
-    required this.room,
-    required this.slot,
-    required this.myId,
-    required this.locked,
-    required this.onSeat,
-    this.onSitAsTeam,
-  });
-
-  final Room room;
-  final Slot slot;
-  final String? myId;
-  final bool locked;
-  final ValueChanged<Seat> onSeat;
-  final VoidCallback? onSitAsTeam;
-
-  @override
-  Widget build(BuildContext context) {
-    final mine = slot.seats.any((s) => s.player?.id == myId);
-    return GlassCard(
-      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-      borderColor: mine ? const Color(0x804A86FF) : null,
-      tint: mine ? GlassTint.blue : GlassTint.none,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  slot.teamName ??
-                      (room.isTeamFormat
-                          ? 'تیم ${Fa.digits(slot.slotNumber)}'
-                          : 'جایگاه ${Fa.digits(slot.slotNumber)}'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: KzText.small.copyWith(color: KzColors.text, fontWeight: FontWeight.w700),
-                ),
-              ),
-              if (room.isTeamFormat)
-                Text(
-                  'TM | ${slot.slotNumber}',
-                  textDirection: TextDirection.ltr,
-                  style: KzText.latinMono.copyWith(fontSize: 10, color: KzColors.textMuted),
-                ),
-            ],
-          ),
-          const Spacer(),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              for (final seat in slot.seats)
-                Expanded(
-                  child: _SeatView(
-                    seat: seat,
-                    isMe: seat.player?.id == myId,
-                    reserved: reservedSeats(slot).contains(seat.seatNumber),
-                    tappable: !seat.occupied && !locked && !reservedSeats(slot).contains(seat.seatNumber),
-                    onTap: () => onSeat(seat),
-                  ),
-                ),
-            ],
-          ),
-          const Spacer(),
-          if (onSitAsTeam != null)
-            KzButton(label: 'نشستن تیمی', icon: KzIcons.teamUp, size: KzButtonSize.small, onPressed: onSitAsTeam)
-          else if (room.isTeamFormat)
-            Center(
-              child: Text(
-                slot.isFull ? 'تیم کامل' : '${Fa.digits(slot.freeCount)} جای خالی',
-                style: KzText.caption.copyWith(
-                  color: slot.isFull ? KzColors.mint : KzColors.textMuted,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SeatView extends StatelessWidget {
-  const _SeatView({
-    required this.seat,
-    required this.isMe,
-    required this.tappable,
-    required this.onTap,
-    this.reserved = false,
-    this.size = 38,
-  });
-
-  final Seat seat;
-  final bool isMe;
-  final bool reserved;
-  final bool tappable;
-  final VoidCallback onTap;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final player = seat.player;
-    if (seat.occupied && player != null) {
-      return GestureDetector(
-        onTap: () => context.push('/player/${player.id}'),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            KzAvatar(avatarKey: player.avatar, size: size, ringColor: isMe ? KzColors.blueSky : KzColors.mint),
-            const SizedBox(height: 4),
-            Text(
-              player.displayName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: KzText.caption.copyWith(color: KzColors.text, fontSize: 9.5),
-            ),
-          ],
-        ),
-      );
-    }
-    if (reserved) {
-      return Semantics(
-        label: 'صندلی رزروشده برای دعوت ${seat.seatNumber}',
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: size,
-              height: size,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(size / 3),
-                border: Border.all(color: const Color(0x80FFB020)),
-                color: const Color(0x1AFFB020),
-              ),
-              child: Icon(KzIcons.hourglass, size: size * 0.42, color: KzColors.amber),
-            ),
-            const SizedBox(height: 4),
-            Text('رزرو', style: KzText.caption.copyWith(fontSize: 9.5, color: KzColors.amber)),
-          ],
-        ),
-      );
-    }
-    return Semantics(
-      button: tappable,
-      label: 'صندلی خالی ${seat.seatNumber}',
-      child: GestureDetector(
-        onTap: tappable ? onTap : null,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: size,
-              height: size,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(size / 3),
-                border: Border.all(color: KzColors.edge),
-                color: const Color(0x0DFFFFFF),
-              ),
-              child: Icon(KzIcons.plus, size: size * 0.42, color: tappable ? KzColors.text : KzColors.textFaint),
-            ),
-            const SizedBox(height: 4),
-            Text('خالی', style: KzText.caption.copyWith(fontSize: 9.5)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _VersusLayout extends StatelessWidget {
-  const _VersusLayout({
-    required this.room,
-    required this.slots,
-    required this.myId,
-    required this.onSeat,
-    required this.onSitAsTeam,
-  });
-
-  final Room room;
-  final RoomSlots slots;
-  final String? myId;
-  final void Function(Slot slot, Seat seat) onSeat;
-  final VoidCallback? Function(Slot slot) onSitAsTeam;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget team(Slot slot, String label, GlassTint tint) => GlassCard(
-      tint: tint,
-      radius: KzRadius.hero,
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(slot.teamName ?? label, style: KzText.bodyStrong),
-          const SizedBox(height: 10),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 18,
-            runSpacing: 14,
-            children: [
-              for (final seat in slot.seats)
-                SizedBox(
-                  width: 72,
-                  child: _SeatView(
-                    seat: seat,
-                    size: 60,
-                    isMe: seat.player?.id == myId,
-                    reserved: reservedSeats(slot).contains(seat.seatNumber),
-                    tappable: !seat.occupied && !slots.movementLocked && !reservedSeats(slot).contains(seat.seatNumber),
-                    onTap: () => onSeat(slot, seat),
-                  ),
-                ),
-            ],
-          ),
-          if (onSitAsTeam(slot) != null) ...[
-            const SizedBox(height: 14),
-            KzButton(
-              label: 'نشستن تیمی',
-              icon: KzIcons.teamUp,
-              size: KzButtonSize.small,
-              variant: KzButtonVariant.glass,
-              onPressed: onSitAsTeam(slot),
-            ),
-          ],
-        ],
-      ),
-    );
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
-        children: [
-          team(slots.slots[0], 'تیم A', GlassTint.blue),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Container(
-              width: 48,
-              height: 48,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: KzColors.background,
-                border: Border.all(color: KzColors.edge),
-              ),
-              child: Text('VS', style: KzText.bodyStrong.copyWith(fontWeight: FontWeight.w800)),
-            ),
-          ),
-          team(slots.slots[1], 'تیم B', GlassTint.red),
-        ],
-      ),
-    );
-  }
-}
-
 class _Legend extends StatelessWidget {
   const _Legend();
 
@@ -761,7 +639,7 @@ class _Legend extends StatelessWidget {
         spacing: 18,
         runSpacing: 8,
         children: [
-          item(KzColors.mint, 'ثبت‌نام‌شده'),
+          item(SlotTeamStyle.avatarStroke, 'ثبت‌نام‌شده'),
           item(KzColors.blueSky, 'جایگاه من'),
           item(KzColors.textMuted, 'خالی'),
           item(KzColors.amber, 'رزرو برای دعوت'),
@@ -804,12 +682,6 @@ class _TeamPicker extends StatelessWidget {
       ],
     );
   }
-}
-
-Set<int> reservedSeats(Slot slot) {
-  if (slot.pendingInvitations <= 0) return const {};
-  final free = slot.seats.where((s) => !s.occupied).map((s) => s.seatNumber).toList();
-  return free.reversed.take(slot.pendingInvitations).toSet();
 }
 
 class _JoinBar extends StatelessWidget {

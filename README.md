@@ -29,10 +29,11 @@ Version `1.0.0+1`, tag `v1.0.0`. Signed release APKs per ABI (`arm64-v8a`, `arme
 
 - Sign-in with any valid email address and a five-digit emailed code, with one-tap paste of the code.
 - Lobby seat picker: tap a free seat to register (or move), random seating when no seat is chosen, live seat counts per team slot.
+- Lobby redesigned from the Figma Room and Room Multi frames: a player header with the framed avatar, name, copyable UID and the room tagline with its capacity bar; Battle Royale rooms show `TM | n` slot cards with framed avatars, corner-bracket empty seats, a blue frame on your own seat and amber «رزرو» seats; multiplayer rooms show each slot as a blue or red team panel, with the angular VS divider when two teams face each other.
 - Sit as a team: invite one player, a team member or anyone else, to the free seat next to you; the invitee accepts or rejects from the invitation inbox, which shows who invited them.
 - Step-by-step profile completion after the first sign-in.
 - Cupertino icons app-wide with filled icons for the active tab, a 3D skull crosshair launcher icon, adaptive icon and launch screen.
-- Banners, avatars, the avatar frame and the background upscaled 3x with Real-ESRGAN and stored as WebP (quality 90); the background now covers the screen instead of tiling.
+- Banners, the skull avatar, the avatar frame and the background re-exported from the original Figma image fills where they are sharper than the earlier Real-ESRGAN upscales, stored as WebP (quality 90); the background covers the screen instead of tiling.
 - Release builds are signed with the KILLZONE release key.
 
 ## Backend requirement
@@ -57,11 +58,12 @@ Captured at 360×800 dp against a local backend with seeded data.
     <td align="center"><img src="docs/screenshots/08_profile.png" width="200" alt="Profile"><br>Profile</td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/09_seat_picker.png" width="200" alt="Seat picker"><br>Lobby seat picker</td>
+    <td align="center"><img src="docs/screenshots/09_seat_picker.png" width="200" alt="Seat picker"><br>Multiplayer lobby, blue and red teams</td>
+    <td align="center"><img src="docs/screenshots/10_br_slots.png" width="200" alt="Battle Royale slots"><br>Battle Royale lobby, TM | n slots</td>
   </tr>
 </table>
 
-To capture them again, run `flutter test tool/screenshots_test.dart` with the backend running. It reads a signed-in test user's refresh token from `KZ_SHOT_USER` and a room list from `KZ_SHOT_ROOMS` (the last room is used for Room detail, the second, or `KZ_SHOT_LOBBY`, for the seat picker), uses `KZ_API_BASE_URL` (default `http://127.0.0.1:8080/api/v1`), and writes the PNGs to `docs/screenshots/`.
+To capture them again, run `flutter test tool/screenshots_test.dart` with the backend running. It reads a signed-in test user's refresh token from `KZ_SHOT_USER` and a room list from `KZ_SHOT_ROOMS` (the last room is used for Room detail; the `lobby` entry, `KZ_SHOT_LOBBY` or the second room for the multiplayer seat picker; the `br` entry, `KZ_SHOT_BR` or the first room for the Battle Royale slots), uses `KZ_API_BASE_URL` (default `http://127.0.0.1:8080/api/v1`), and writes the PNGs to `docs/screenshots/`.
 
 ## Tech stack
 
@@ -207,12 +209,12 @@ apksigner verify --print-certs build/app/outputs/flutter-apk/app-arm64-v8a-relea
 assets/
 ├── fonts/vazirmatn/          Vazirmatn Regular, Medium, SemiBold, Bold, ExtraBold and the OFL license
 └── images/
-    ├── avatars/              the four avatar artworks from the designs and the profile frame
+    ├── avatars/              the four avatar artworks, the gold and blue rank frames and the empty seat bracket
     ├── background/           the dark pattern drawn behind every screen, scaled to cover it
     └── banners/              room artwork per game type (battle royale, multiplayer) and team format
 ```
 
-Images were exported from the design SVGs, upscaled 3x with Real-ESRGAN and stored as WebP at quality 90. Room, banner and badge images uploaded by staff are loaded from `GET /files/{id}`; the bundled banners are the fallback while they load or when a room has no image.
+The banners, the skull avatar, the gold avatar frame and the background pattern are the original image fills from the Figma file (the banners with Figma's exposure and saturation filters applied), stored as WebP at quality 90. The other three avatars stay as the earlier Real-ESRGAN 3x upscales because Figma only holds 158 px versions of them, and `pattern_blur.webp` is unchanged. `frame_blue.webp` (your own seat) and `seat_empty.webp` (empty Battle Royale seat) come from the Figma Room frame. Room, banner and badge images uploaded by staff are loaded from `GET /files/{id}`; the bundled banners are the fallback while they load or when a room has no image.
 
 ## Implemented API features
 
