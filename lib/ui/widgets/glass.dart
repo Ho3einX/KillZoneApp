@@ -17,7 +17,7 @@ class KzBackdrop extends StatelessWidget {
         color: KzColors.background,
         image: DecorationImage(
           image: AssetImage('assets/images/background/pattern.webp'),
-          repeat: ImageRepeat.repeat,
+          fit: BoxFit.cover,
           alignment: Alignment.topCenter,
         ),
       ),

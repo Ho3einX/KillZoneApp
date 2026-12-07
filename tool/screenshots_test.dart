@@ -25,6 +25,7 @@ import 'package:killzone/features/home/home_screen.dart';
 import 'package:killzone/features/leaderboard/leaderboard_screen.dart';
 import 'package:killzone/features/notifications/notifications_screen.dart';
 import 'package:killzone/features/profile/profile_screen.dart';
+import 'package:killzone/features/rooms/lobby_screen.dart';
 import 'package:killzone/features/rooms/room_detail_screen.dart';
 import 'package:killzone/features/rooms/rooms_screen.dart';
 import 'package:killzone/features/wallet/wallet_screen.dart';
@@ -97,12 +98,16 @@ class _BootingSession extends SessionController {
 late _LiveQueueAdapter _adapter;
 late _MemoryStore _store;
 late String _roomId;
+late String _lobbyRoomId;
 
 Future<void> _loadFonts() async {
   await loadKzFonts();
-  final icons = FontLoader('packages/forui_lucide/ForuiLucideIcons')
-    ..addFont(rootBundle.load('packages/forui_lucide/assets/lucide.ttf'));
+  final icons = FontLoader('packages/cupertino_icons/CupertinoIcons')
+    ..addFont(rootBundle.load('packages/cupertino_icons/assets/CupertinoIcons.ttf'));
   await icons.load();
+  final lucide = FontLoader('packages/forui_lucide/ForuiLucideIcons')
+    ..addFont(rootBundle.load('packages/forui_lucide/assets/lucide.ttf'));
+  await lucide.load();
 }
 
 GoRouter _router(String location, Map<String, Widget Function(GoRouterState s)> pages) {
@@ -203,8 +208,9 @@ void main() {
     HttpOverrides.global = null;
     await _loadFonts();
     final user = jsonDecode(_userFile.readAsStringSync()) as Map<String, Object?>;
-    _roomId = ((jsonDecode(_roomsFile.readAsStringSync()) as Map<String, Object?>)['rooms']! as List<Object?>).last!
-        .toString();
+    final rooms = (jsonDecode(_roomsFile.readAsStringSync()) as Map<String, Object?>)['rooms']! as List<Object?>;
+    _roomId = rooms.last!.toString();
+    _lobbyRoomId = (Platform.environment['KZ_SHOT_LOBBY'] ?? rooms[1]!).toString();
     _store = _MemoryStore(
       AuthTokens(
         accessToken: 'expired',
@@ -267,5 +273,10 @@ void main() {
   testWidgets('08 profile', (tester) async {
     await _pumpScreen(tester, '/profile');
     await _capture(tester, '08_profile');
+  });
+
+  testWidgets('09 seat picker', (tester) async {
+    await _pumpScreen(tester, '/lobby', pages: {'/lobby': (_) => LobbyScreen(roomId: _lobbyRoomId)});
+    await _capture(tester, '09_seat_picker');
   });
 }

@@ -1,11 +1,13 @@
 # KILLZONE — Player App
 
-KILLZONE is the Android player app for the KILLZONE Call of Duty: Mobile room and tournament platform. Players sign in with a Gmail address and an emailed one-time code, browse and join rooms, register solo or with a team, follow results and rankings, manage their wallet (deposits, withdrawals, bank card), manage teams and room invitations, and talk to support through tickets.
+KILLZONE is the Android player app for the KILLZONE Call of Duty: Mobile room and tournament platform. Players sign in with any email address and an emailed five-digit one-time code, browse rooms, pick a seat in the lobby, sit with a teammate through seat invitations or register a whole team, follow results and rankings, manage their wallet (deposits, withdrawals, bank card), manage teams and room invitations, and talk to support through tickets.
 
 The whole interface is Persian and right-to-left. Every screen is backed by the real KILLZONE API v1; the app ships no mock data and no frontend-only features.
 
 ## Contents
 
+- [Release v1](#release-v1)
+- [Backend requirement](#backend-requirement)
 - [Screenshots](#screenshots)
 - [Tech stack](#tech-stack)
 - [Architecture](#architecture)
@@ -13,10 +15,29 @@ The whole interface is Persian and right-to-left. Every screen is backed by the 
 - [API configuration](#api-configuration)
 - [Run](#run)
 - [Tests](#tests)
+- [Sign-in flow](#sign-in-flow)
+- [Seating and team invitations](#seating-and-team-invitations)
+- [Release build and signing](#release-build-and-signing)
 - [Asset organization](#asset-organization)
 - [Implemented API features](#implemented-api-features)
 - [Excluded screens and why](#excluded-screens-and-why)
 - [Known limitations](#known-limitations)
+
+## Release v1
+
+Version `1.0.0+1`, tag `v1.0.0`. Signed release APKs per ABI (`arm64-v8a`, `armeabi-v7a`, `x86_64`) are attached to the GitHub release **Release v1**.
+
+- Sign-in with any valid email address and a five-digit emailed code, with one-tap paste of the code.
+- Lobby seat picker: tap a free seat to register (or move), random seating when no seat is chosen, live seat counts per team slot.
+- Sit as a team: invite one player, a team member or anyone else, to the free seat next to you; the invitee accepts or rejects from the invitation inbox, which shows who invited them.
+- Step-by-step profile completion after the first sign-in.
+- Cupertino icons app-wide with filled icons for the active tab, a 3D skull crosshair launcher icon, adaptive icon and launch screen.
+- Banners, avatars, the avatar frame and the background upscaled 3x with Real-ESRGAN and stored as WebP (quality 90); the background now covers the screen instead of tiling.
+- Release builds are signed with the KILLZONE release key.
+
+## Backend requirement
+
+This release needs the KILLZONE backend at commit `3145b30` or later: five-digit email OTP, sign-in and sign-up with any valid email address, and the sit-as-a-team invitation changes (inviter and invitee on invitations, sent invitations per room, pending invitations per slot). Older backends send six-digit codes and accept only Gmail addresses, and the seat invitation flow will fail against them.
 
 ## Screenshots
 
@@ -35,9 +56,12 @@ Captured at 360×800 dp against a local backend with seeded data.
     <td align="center"><img src="docs/screenshots/07_wallet.png" width="200" alt="Wallet"><br>Wallet</td>
     <td align="center"><img src="docs/screenshots/08_profile.png" width="200" alt="Profile"><br>Profile</td>
   </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/09_seat_picker.png" width="200" alt="Seat picker"><br>Lobby seat picker</td>
+  </tr>
 </table>
 
-To capture them again, run `flutter test tool/screenshots_test.dart` with the backend running. It reads a signed-in test user's refresh token from `KZ_SHOT_USER` and a room list from `KZ_SHOT_ROOMS`, uses `KZ_API_BASE_URL` (default `http://127.0.0.1:8080/api/v1`), and writes the PNGs to `docs/screenshots/`.
+To capture them again, run `flutter test tool/screenshots_test.dart` with the backend running. It reads a signed-in test user's refresh token from `KZ_SHOT_USER` and a room list from `KZ_SHOT_ROOMS` (the last room is used for Room detail, the second, or `KZ_SHOT_LOBBY`, for the seat picker), uses `KZ_API_BASE_URL` (default `http://127.0.0.1:8080/api/v1`), and writes the PNGs to `docs/screenshots/`.
 
 ## Tech stack
 
@@ -124,7 +148,7 @@ flutter build apk --debug --dart-define=API_BASE_URL=https://api.killzone.ir/api
 flutter build apk --release --dart-define=API_BASE_URL=https://api.killzone.ir/api/v1
 ```
 
-The release build type is still signed with the debug key; add a real signing config before publishing.
+Release builds are signed with the key described in [Release build and signing](#release-build-and-signing).
 
 ## Tests
 
@@ -151,7 +175,31 @@ KZ_API_BASE_URL=http://127.0.0.1:8080/api/v1 KZ_MAIL_DIR=/path/to/mail-catcher \
   flutter test tool/live_smoke_test.dart
 ```
 
-It requests an OTP, reads the code from the mail catcher's `.eml` files, verifies it (and completes registration for the new address), fetches the profile, rotates the refresh token, lists rooms, reads the wallet balance, lists notifications, lists and creates a ticket, and lists teams, then prints PASS or FAIL per call.
+It requests an OTP, reads the five-digit code from the mail catcher's `.eml` files, verifies it (and completes registration for the new address), fetches the profile, rotates the refresh token, lists rooms, reads the wallet balance, lists notifications, lists and creates a ticket, and lists teams, then prints PASS or FAIL per call.
+
+## Sign-in flow
+
+1. Login: the player enters any valid email address. `POST /auth/otp/request` sends a five-digit code; the resend timer follows the server's cooldown.
+2. OTP: five boxes, filled by typing or by the paste button, which takes the code from the clipboard. The code is submitted as soon as all five digits are in. The code is valid for five minutes with at most five attempts.
+3. `POST /auth/otp/verify` either signs an existing player in or returns a registration token. New players then complete their profile step by step (display name, CODM UID and username, phone) through `POST /auth/register`.
+
+## Seating and team invitations
+
+- The lobby (`/room/{id}/lobby`) shows every team slot with its seats. A free seat is a `+`; taking it registers the player there (`POST /rooms/{id}/register` with `slot_number` and `seat_number`) after a confirmation that shows the entry fee. A registered player taps another free seat to move (`POST /rooms/{id}/slots/move`) until the room locks movement.
+- **Random seat** registers without a seat, and the server seats the player in a free seat at random.
+- **Sit as a team** on a slot with at least two free seats (one when the player already sits there): the player picks one invitee, a member of one of their teams or any player by player ID, takes a seat in that slot and sends `POST /rooms/{id}/invitations`. The invitee sees the invitation with the inviter's name in the invitation inbox and accepts or rejects it there; accepting seats them in the same slot.
+- **Invite a teammate next to me** on the "my status" card does the same for the player's current slot.
+- A team leader can still register the whole team into an empty slot (`POST /rooms/{id}/team-registrations`).
+
+## Release build and signing
+
+`android/app/build.gradle.kts` reads `android/key.properties` (`storePassword`, `keyPassword`, `keyAlias`, `storeFile`) and signs release builds with that keystore; without the file, release builds fall back to the debug key. `key.properties` and `*.jks` are ignored by git and must never be committed.
+
+```bash
+flutter build apk --release --split-per-abi --dart-define=API_BASE_URL=https://api.killzone.ir/api/v1
+flutter build apk --release --dart-define=API_BASE_URL=https://api.killzone.ir/api/v1
+apksigner verify --print-certs build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+```
 
 ## Asset organization
 
@@ -160,11 +208,11 @@ assets/
 ├── fonts/vazirmatn/          Vazirmatn Regular, Medium, SemiBold, Bold, ExtraBold and the OFL license
 └── images/
     ├── avatars/              the four avatar artworks from the designs and the profile frame
-    ├── background/           the repeating dark pattern used behind every screen
+    ├── background/           the dark pattern drawn behind every screen, scaled to cover it
     └── banners/              room artwork per game type (battle royale, multiplayer) and team format
 ```
 
-Images were exported from the design SVGs and stored as WebP. Room, banner and badge images uploaded by staff are loaded from `GET /files/{id}`; the bundled banners are the fallback while they load or when a room has no image.
+Images were exported from the design SVGs, upscaled 3x with Real-ESRGAN and stored as WebP at quality 90. Room, banner and badge images uploaded by staff are loaded from `GET /files/{id}`; the bundled banners are the fallback while they load or when a room has no image.
 
 ## Implemented API features
 
@@ -197,7 +245,7 @@ Designs or parts of designs that the API cannot back were left out rather than f
 | rules | whole screen | no rules endpoint; per-room rules are shown in Room detail |
 | how_to_join | whole screen | no endpoint; the room code reveal and "ready" check-in do not exist in the API |
 | tournament_detail | multi-room tournament page | the API has no tournament entity; tournament rooms open Room detail |
-| login, sign_up | phone login, sign-up tab, terms checkbox | players sign in only with Gmail and an emailed OTP; the phone is collected at registration |
+| login, sign_up | phone login, sign-up tab, terms checkbox | players sign in only with an email address and an emailed OTP; the phone is collected at registration |
 | edit_profile | photo upload, bio | players can only pick an approved avatar and edit name, CODM username and phone |
 | lobby_squad, room_multi | room ID/password card, ready button, team switch | the API never returns lobby credentials and has no check-in |
 | my_rooms | payment-deadline banner | no such field |
@@ -220,5 +268,4 @@ Designs or parts of designs that the API cannot back were left out rather than f
 - **Avatars.** The API returns avatar keys (`avatar_01`, `avatar_02`, …) approved by the Owner, but only four avatar artworks exist in the designs. Keys are mapped onto those four by their number, so different keys can share an artwork.
 - **No push notifications.** `PUT /sessions/current/push-token` needs Firebase Cloud Messaging, and no Firebase project exists for the app. The unread badge polls `/notifications/unread-count` at the interval the server returns, and pauses while the app is in the background.
 - **No device keyboard testing.** Keyboard behaviour was verified with widget tests that apply view insets, not on physical devices or emulators with real input methods.
-- **Release signing.** The release build type is signed with the debug key until a real keystore is configured.
 - **Android only.** The project contains no iOS runner.
