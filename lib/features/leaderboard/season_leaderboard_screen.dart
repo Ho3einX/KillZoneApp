@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
@@ -12,6 +11,7 @@ import '../../ui/widgets/header.dart';
 import '../../ui/widgets/paged_list.dart';
 import '../../ui/widgets/states.dart';
 import 'leaderboard_screen.dart';
+import '../../ui/icons.dart';
 
 class SeasonLeaderboardScreen extends ConsumerStatefulWidget {
   const SeasonLeaderboardScreen({super.key, required this.seasonId});
@@ -74,7 +74,7 @@ class _SeasonLeaderboardScreenState extends ConsumerState<SeasonLeaderboardScree
                     controller: _paged,
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
                     separator: 8,
-                    empty: const EmptyView(title: 'اطلاعاتی برای این فصل ثبت نشده است', icon: FLucideIcons.trophy),
+                    empty: const EmptyView(title: 'اطلاعاتی برای این فصل ثبت نشده است', icon: KzIcons.trophy),
                     itemBuilder: (context, e, _) => LeaderRow(entry: e),
                   ),
                 ],

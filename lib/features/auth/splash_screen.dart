@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/session.dart';
@@ -7,6 +6,8 @@ import '../../ui/theme.dart';
 import '../../ui/widgets/buttons.dart';
 import '../../ui/widgets/glass.dart';
 import '../../ui/widgets/states.dart';
+import '../../ui/icons.dart';
+import '../../ui/widgets/media.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
@@ -44,7 +45,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
           Column(
             children: [
               const Spacer(flex: 3),
-              const Icon(FLucideIcons.crosshair, size: 64, color: KzColors.blueSky),
+              const KzLogo(size: 150),
               const SizedBox(height: 24),
               Text(
                 'KILLZONE',
@@ -64,7 +65,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                   SessionStatus.maintenance => Column(
                     children: [
                       const MessageView(
-                        icon: FLucideIcons.serverCrash,
+                        icon: KzIcons.serverCrash,
                         title: 'در حال به‌روزرسانی',
                         message: 'سامانه در حال به‌روزرسانی است. لطفاً بعداً مراجعه کنید.',
                       ),
@@ -76,7 +77,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                     ],
                   ),
                   SessionStatus.misconfigured => MessageView(
-                    icon: FLucideIcons.circleAlert,
+                    icon: KzIcons.circleAlert,
                     iconColor: KzColors.redLight,
                     title: 'پیکربندی ناقص',
                     message: session.notice,

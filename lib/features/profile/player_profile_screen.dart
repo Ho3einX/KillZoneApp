@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -14,6 +13,7 @@ import '../../ui/widgets/media.dart';
 import '../../ui/widgets/states.dart';
 import 'profile_providers.dart';
 import 'profile_screen.dart';
+import '../../ui/icons.dart';
 
 class PlayerProfileScreen extends ConsumerWidget {
   const PlayerProfileScreen({super.key, required this.userId});
@@ -37,7 +37,7 @@ class PlayerProfileScreen extends ConsumerWidget {
                   if (missing)
                     const SliverFillRemaining(
                       hasScrollBody: false,
-                      child: EmptyView(icon: FLucideIcons.userX, title: 'این بازیکن پیدا نشد'),
+                      child: EmptyView(icon: KzIcons.userX, title: 'این بازیکن پیدا نشد'),
                     )
                   else
                     AsyncSliverBody<PublicProfile>(
@@ -77,7 +77,7 @@ class PlayerProfileScreen extends ConsumerWidget {
                                 children: [
                                   Expanded(
                                     child: StatTile(
-                                      icon: FLucideIcons.star,
+                                      icon: KzIcons.star,
                                       label: 'امتیاز',
                                       value: p.score == null ? 'پنهان' : Fa.number(p.score!),
                                       color: KzColors.gold,
@@ -86,18 +86,14 @@ class PlayerProfileScreen extends ConsumerWidget {
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: StatTile(
-                                      icon: FLucideIcons.gamepad2,
+                                      icon: KzIcons.gamepad2,
                                       label: 'بازی',
                                       value: p.completedMatches == null ? 'پنهان' : Fa.number(p.completedMatches!),
                                     ),
                                   ),
                                   const SizedBox(width: 8),
                                   Expanded(
-                                    child: StatTile(
-                                      icon: FLucideIcons.trophy,
-                                      label: 'رده',
-                                      value: p.rank?.name ?? 'پنهان',
-                                    ),
+                                    child: StatTile(icon: KzIcons.trophy, label: 'رده', value: p.rank?.name ?? 'پنهان'),
                                   ),
                                 ],
                               ),

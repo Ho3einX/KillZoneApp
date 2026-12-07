@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,6 +15,7 @@ import '../../ui/widgets/glass.dart';
 import '../../ui/widgets/paged_list.dart';
 import '../../ui/widgets/states.dart';
 import '../home/brand_bar.dart';
+import '../../ui/icons.dart';
 
 final walletBalanceProvider = FutureProvider.autoDispose<WalletBalance>(
   (ref) => ref.watch(walletRepositoryProvider).balance(),
@@ -171,7 +171,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                     Expanded(
                       child: KzButton(
                         label: 'واریز',
-                        icon: FLucideIcons.arrowDownToLine,
+                        icon: KzIcons.arrowDownToLine,
                         onPressed: () => context.push('/deposit'),
                       ),
                     ),
@@ -179,7 +179,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                     Expanded(
                       child: KzButton(
                         label: 'برداشت',
-                        icon: FLucideIcons.arrowUpFromLine,
+                        icon: KzIcons.arrowUpFromLine,
                         variant: KzButtonVariant.glass,
                         onPressed: () => context.push('/withdraw'),
                       ),
@@ -219,7 +219,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                 key: ObjectKey(_ledger),
                 controller: _ledger,
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
-                empty: const EmptyView(icon: FLucideIcons.receipt, title: 'تراکنشی ثبت نشده است'),
+                empty: const EmptyView(icon: KzIcons.receipt, title: 'تراکنشی ثبت نشده است'),
                 itemBuilder: (context, e, _) => _LedgerTile(entry: e),
               ),
             ] else ...[
@@ -284,7 +284,7 @@ class _BalanceCard extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: const BoxDecoration(shape: BoxShape.circle, gradient: KzColors.goldGradient),
-                child: const Icon(FLucideIcons.dollarSign, color: Color(0xFF5A3A00), size: 20),
+                child: const Icon(KzIcons.dollarSign, color: Color(0xFF5A3A00), size: 20),
               ),
             ],
           ),
@@ -342,7 +342,7 @@ class _LedgerTile extends StatelessWidget {
             width: 36,
             height: 36,
             decoration: BoxDecoration(shape: BoxShape.circle, color: color.withValues(alpha: 0.15)),
-            child: Icon(credit ? FLucideIcons.arrowDownToLine : FLucideIcons.arrowUpFromLine, size: 18, color: color),
+            child: Icon(credit ? KzIcons.arrowDownToLine : KzIcons.arrowUpFromLine, size: 18, color: color),
           ),
           const SizedBox(width: 10),
           Expanded(

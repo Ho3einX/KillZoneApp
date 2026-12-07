@@ -39,7 +39,7 @@ void main() {
   setUpAll(loadKzFonts);
 
   group('Login form', () {
-    testWidgets('rejects an empty and a non-Gmail address without calling the API', (tester) async {
+    testWidgets('rejects an empty and a malformed address without calling the API', (tester) async {
       final adapter = AsyncFakeAdapter((_) async => jsonBody(200, ok({'resend_hint_seconds': 60})));
       await pumpRoutes(tester, routes: _routes(), initialLocation: '/login', overrides: apiOverrides(adapter));
 
@@ -47,11 +47,24 @@ void main() {
       await pumpFor(tester);
       expect(find.text('نشانی ایمیل را وارد کنید.'), findsOneWidget);
 
-      await tester.enterText(find.byType(EditableText), 'player@yahoo.com');
+      await tester.enterText(find.byType(EditableText), 'player@yahoo');
       await tester.tap(_submit);
       await pumpFor(tester);
-      expect(find.text('فقط نشانی Gmail (@gmail.com) پذیرفته می‌شود.'), findsOneWidget);
+      expect(find.text('نشانی ایمیل معتبر نیست (مثل name@example.com).'), findsOneWidget);
       expect(adapter.requests, isEmpty);
+    });
+
+    testWidgets('accepts any email domain, not only Gmail', (tester) async {
+      final adapter = AsyncFakeAdapter((_) async => jsonBody(200, ok({'resend_hint_seconds': 60})));
+      await pumpRoutes(tester, routes: _routes(), initialLocation: '/login', overrides: apiOverrides(adapter));
+
+      await tester.enterText(find.byType(EditableText), 'Sara.K@Outlook.com');
+      await tester.tap(_submit);
+      await pumpFor(tester);
+
+      expect(adapter.count('/auth/otp/request'), 1);
+      expect(adapter.requests.single.data, {'email': 'sara.k@outlook.com'});
+      expect(find.byType(OtpScreen), findsOneWidget);
     });
 
     testWidgets('submits once while the request is in flight, then opens the OTP step', (tester) async {
@@ -102,7 +115,7 @@ void main() {
   });
 
   group('OTP form', () {
-    testWidgets('requires six digits before verifying', (tester) async {
+    testWidgets('shows five boxes and requires five digits before verifying', (tester) async {
       final adapter = AsyncFakeAdapter((_) async => jsonBody(200, ok(_tokens())));
       await pumpRoutes(
         tester,
@@ -111,16 +124,18 @@ void main() {
         overrides: apiOverrides(adapter),
       );
 
+      final input = tester.widget<OtpInput>(find.byType(OtpInput));
+      expect(input.length, 5);
       await tester.enterText(find.byType(EditableText), '12a3');
       await tester.pump();
       await tester.tap(_submit);
       await pumpFor(tester);
 
-      expect(find.text('کد ۶ رقمی را کامل وارد کنید.'), findsOneWidget);
+      expect(find.text('کد ۵ رقمی را کامل وارد کنید.'), findsOneWidget);
       expect(adapter.requests, isEmpty);
     });
 
-    testWidgets('verifies once when the sixth digit and the button race', (tester) async {
+    testWidgets('verifies once when the fifth digit and the button race', (tester) async {
       final release = Completer<void>();
       final adapter = AsyncFakeAdapter((options) async {
         await release.future;
@@ -134,7 +149,7 @@ void main() {
         overrides: apiOverrides(adapter, store: store),
       );
 
-      await tester.enterText(find.byType(EditableText), '123456');
+      await tester.enterText(find.byType(EditableText), '12345');
       await tester.pump();
       await tester.tap(_submit, warnIfMissed: false);
       await tester.testTextInput.receiveAction(TextInputAction.done);
@@ -143,7 +158,7 @@ void main() {
       expect(adapter.count('/auth/otp/verify'), 1);
       final body = adapter.requests.single.data as Map<String, Object?>;
       expect(body['email'], _email);
-      expect(body['code'], '123456');
+      expect(body['code'], '12345');
 
       release.complete();
       await pumpFor(tester);
@@ -160,13 +175,52 @@ void main() {
         overrides: apiOverrides(adapter),
       );
 
-      await tester.enterText(find.byType(EditableText), '654321');
+      await tester.enterText(find.byType(EditableText), '65432');
       await pumpFor(tester);
 
       expect(find.text('کد واردشده نادرست است.'), findsOneWidget);
       final field = tester.widget<EditableText>(find.byType(EditableText));
       expect(field.controller.text, isEmpty);
       expect(adapter.count('/auth/otp/verify'), 1);
+    });
+  });
+
+  group('OTP paste', () {
+    test('extracts a five-digit code from pasted text with Persian digits', () {
+      expect(extractOtp('کد ورود شما به KILLZONE: ۴۸۲۱۷'), '48217');
+      expect(extractOtp('code 12345 valid for 5 minutes'), '12345');
+      expect(extractOtp('123456'), isNull);
+      expect(extractOtp(null), isNull);
+    });
+
+    test('the paste formatter keeps only the code from a pasted message', () {
+      const formatter = OtpPasteFormatter(5);
+      final pasted = formatter.formatEditUpdate(
+        TextEditingValue.empty,
+        const TextEditingValue(text: 'Your KILLZONE code: 90817. Valid 5 min'),
+      );
+      expect(pasted.text, '90817');
+      final typed = formatter.formatEditUpdate(const TextEditingValue(text: '90'), const TextEditingValue(text: '90۸'));
+      expect(typed.text, '908');
+      final tooLong = formatter.formatEditUpdate(
+        const TextEditingValue(text: '9081'),
+        const TextEditingValue(text: '908172'),
+      );
+      expect(tooLong.text, '90817');
+    });
+
+    testWidgets('pasting a full code verifies automatically', (tester) async {
+      final adapter = AsyncFakeAdapter((_) async => jsonBody(200, ok(_tokens())));
+      await pumpRoutes(
+        tester,
+        routes: _routes(),
+        initialLocation: '/otp?email=$_email',
+        overrides: apiOverrides(adapter),
+      );
+      await tester.enterText(find.byType(EditableText), 'KILLZONE: 24680');
+      await pumpFor(tester);
+      expect(adapter.count('/auth/otp/verify'), 1);
+      expect((adapter.requests.single.data as Map<String, Object?>)['code'], '24680');
     });
   });
 }

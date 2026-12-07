@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -18,6 +17,7 @@ import '../../ui/widgets/header.dart';
 import '../../ui/widgets/media.dart';
 import '../../ui/widgets/states.dart';
 import '../home/brand_bar.dart';
+import '../../ui/icons.dart';
 
 final myTeamsProvider = FutureProvider.autoDispose<List<Team>>((ref) => ref.watch(teamsRepositoryProvider).myTeams());
 
@@ -56,7 +56,7 @@ class TeamsScreen extends ConsumerWidget {
               GlassCircleButton(
                 semanticLabel: 'دعوت‌های تیمی',
                 badge: invites,
-                icon: const Icon(FLucideIcons.userPlus),
+                icon: const Icon(KzIcons.userPlus),
                 onPressed: () => context.push('/team-inbox'),
               ),
             ],
@@ -79,7 +79,7 @@ class TeamsScreen extends ConsumerWidget {
                           Expanded(
                             child: KzButton(
                               label: 'ساخت تیم',
-                              icon: FLucideIcons.plus,
+                              icon: KzIcons.plus,
                               size: KzButtonSize.small,
                               onPressed: () => _create(context, ref),
                             ),
@@ -88,7 +88,7 @@ class TeamsScreen extends ConsumerWidget {
                           Expanded(
                             child: KzButton(
                               label: 'پیوستن با کد',
-                              icon: FLucideIcons.keyRound,
+                              icon: KzIcons.keyRound,
                               size: KzButtonSize.small,
                               variant: KzButtonVariant.glass,
                               onPressed: () => _join(context, ref),
@@ -107,7 +107,7 @@ class TeamsScreen extends ConsumerWidget {
                           hasScrollBody: false,
                           child: Center(
                             child: EmptyView(
-                              icon: FLucideIcons.users,
+                              icon: KzIcons.users,
                               title: 'هنوز عضو تیمی نیستید',
                               message: 'تیم بسازید یا با کد دعوت سرگروه به تیمی بپیوندید.',
                               actionLabel: 'ساخت تیم',

@@ -1,5 +1,5 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -17,6 +17,7 @@ import '../../ui/widgets/media.dart';
 import '../../ui/widgets/states.dart';
 import '../home/brand_bar.dart';
 import 'profile_providers.dart';
+import '../../ui/icons.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -72,59 +73,39 @@ class ProfileScreen extends ConsumerWidget {
                       const SizedBox(height: 14),
                       MenuGroup(
                         items: [
+                          MenuItem(icon: KzIcons.swords, label: 'روم‌های فعال', onTap: () => context.push('/my-rooms')),
                           MenuItem(
-                            icon: FLucideIcons.swords,
-                            label: 'روم‌های فعال',
-                            onTap: () => context.push('/my-rooms'),
-                          ),
-                          MenuItem(
-                            icon: FLucideIcons.history,
+                            icon: KzIcons.history,
                             label: 'تاریخچهٔ بازی‌ها و امتیاز',
                             onTap: () => context.push('/match-history'),
                           ),
+                          MenuItem(icon: KzIcons.medal, label: 'تورنمنت‌ها', onTap: () => context.push('/tournaments')),
+                          MenuItem(icon: KzIcons.users, label: 'تیم‌های من', onTap: () => context.push('/teams')),
                           MenuItem(
-                            icon: FLucideIcons.medal,
-                            label: 'تورنمنت‌ها',
-                            onTap: () => context.push('/tournaments'),
-                          ),
-                          MenuItem(icon: FLucideIcons.users, label: 'تیم‌های من', onTap: () => context.push('/teams')),
-                          MenuItem(
-                            icon: FLucideIcons.userPlus,
+                            icon: KzIcons.userPlus,
                             label: 'دعوت‌های تیمی',
                             badge: invites,
                             onTap: () => context.push('/team-inbox'),
                           ),
                           MenuItem(
-                            icon: FLucideIcons.creditCard,
+                            icon: KzIcons.creditCard,
                             label: 'کارت بانکی',
                             onTap: () => context.push('/bank-card'),
                           ),
+                          MenuItem(icon: KzIcons.lifeBuoy, label: 'پشتیبانی', onTap: () => context.push('/support')),
                           MenuItem(
-                            icon: FLucideIcons.lifeBuoy,
-                            label: 'پشتیبانی',
-                            onTap: () => context.push('/support'),
-                          ),
-                          MenuItem(
-                            icon: FLucideIcons.pencil,
+                            icon: KzIcons.pencil,
                             label: 'ویرایش پروفایل',
                             onTap: () => context.push('/edit-profile'),
                           ),
-                          MenuItem(
-                            icon: FLucideIcons.shield,
-                            label: 'حریم خصوصی',
-                            onTap: () => context.push('/privacy'),
-                          ),
-                          MenuItem(
-                            icon: FLucideIcons.settings,
-                            label: 'تنظیمات',
-                            onTap: () => context.push('/settings'),
-                          ),
+                          MenuItem(icon: KzIcons.shield, label: 'حریم خصوصی', onTap: () => context.push('/privacy')),
+                          MenuItem(icon: KzIcons.settings, label: 'تنظیمات', onTap: () => context.push('/settings')),
                         ],
                       ),
                       const SizedBox(height: 14),
                       KzButton(
                         label: 'خروج از حساب',
-                        icon: FLucideIcons.logOut,
+                        icon: KzIcons.logOut,
                         variant: KzButtonVariant.danger,
                         onPressed: () => _logout(context, ref),
                       ),
@@ -192,6 +173,23 @@ class _Hero extends StatelessWidget {
                       style: KzText.body.copyWith(color: KzColors.link),
                     ),
                     Text(Fa.digits(user.phone), style: KzText.caption),
+                    const SizedBox(height: 4),
+                    GestureDetector(
+                      onTap: () async {
+                        await Clipboard.setData(ClipboardData(text: user.id));
+                        if (context.mounted) {
+                          context.showSuccess('شناسهٔ بازیکن کپی شد؛ برای دعوت به نشستن تیمی بفرستید.');
+                        }
+                      },
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(KzIcons.copy, size: 13, color: KzColors.textMuted),
+                          const SizedBox(width: 4),
+                          Text('کپی شناسهٔ بازیکن', style: KzText.caption.copyWith(color: KzColors.textMuted)),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -295,20 +293,15 @@ class _Stats extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tiles = [
+      StatTile(icon: KzIcons.star, label: 'امتیاز', value: Fa.number(rank?.score ?? user.score), color: KzColors.gold),
       StatTile(
-        icon: FLucideIcons.star,
-        label: 'امتیاز',
-        value: Fa.number(rank?.score ?? user.score),
-        color: KzColors.gold,
-      ),
-      StatTile(
-        icon: FLucideIcons.gamepad2,
+        icon: KzIcons.gamepad2,
         label: 'بازی تکمیل‌شده',
         value: publicProfile?.completedMatches == null ? '—' : Fa.number(publicProfile!.completedMatches!),
       ),
-      StatTile(icon: FLucideIcons.award, label: 'نشان‌ها', value: badges == null ? '—' : Fa.number(badges!)),
+      StatTile(icon: KzIcons.award, label: 'نشان‌ها', value: badges == null ? '—' : Fa.number(badges!)),
       StatTile(
-        icon: FLucideIcons.trendingUp,
+        icon: KzIcons.trendingUp,
         label: rank?.nextTier == null ? 'ردهٔ بعد' : 'تا ${rank!.nextTier!.name}',
         value: rank?.pointsToNextTier == null ? '—' : Fa.number(rank!.pointsToNextTier!),
       ),
@@ -343,7 +336,7 @@ class _GameAccount extends StatelessWidget {
           const SizedBox(height: 10),
           Row(
             children: [
-              const Icon(FLucideIcons.gamepad2, color: KzColors.link, size: 20),
+              const Icon(KzIcons.gamepad2, color: KzColors.link, size: 20),
               const SizedBox(width: 10),
               Text(user.codmUsername, style: KzText.bodyStrong),
               const Spacer(),
@@ -387,7 +380,7 @@ class BadgeStrip extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(FLucideIcons.award, size: 16, color: KzColors.gold),
+                        const Icon(KzIcons.award, size: 16, color: KzColors.gold),
                         const SizedBox(width: 6),
                         Text(
                           b.name,

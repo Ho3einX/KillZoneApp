@@ -12,6 +12,10 @@ final roomSlotsProvider = FutureProvider.autoDispose.family<RoomSlots, String>(
   (ref, id) => ref.watch(roomsRepositoryProvider).slots(id),
 );
 
+final roomSentInvitationsProvider = FutureProvider.autoDispose.family<List<RoomInvitation>, String>(
+  (ref, id) => ref.watch(roomsRepositoryProvider).sentInvitations(id),
+);
+
 final roomResultProvider = FutureProvider.autoDispose.family<RoomResult, String>(
   (ref, id) => ref.watch(roomsRepositoryProvider).results(id),
 );

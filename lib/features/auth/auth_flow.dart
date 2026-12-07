@@ -32,13 +32,18 @@ class AuthFlowController extends Notifier<AuthFlowState> {
 }
 
 abstract final class AuthValidators {
-  static final _gmail = RegExp(r'^[a-z0-9.+_-]+@gmail\.com$');
+  static const otpLength = 5;
+  static final _email = RegExp(
+    r"^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$",
+  );
   static final _mobile = RegExp(r'^(\+98|0098|98|0)?9\d{9}$');
 
   static String? email(String value) {
     final v = value.trim().toLowerCase();
     if (v.isEmpty) return 'نشانی ایمیل را وارد کنید.';
-    if (!_gmail.hasMatch(v)) return 'فقط نشانی Gmail (@gmail.com) پذیرفته می‌شود.';
+    if (v.length > 254 || !_email.hasMatch(v) || v.contains('..')) {
+      return 'نشانی ایمیل معتبر نیست (مثل name@example.com).';
+    }
     return null;
   }
 

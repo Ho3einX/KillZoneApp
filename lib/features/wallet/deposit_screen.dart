@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -24,6 +23,7 @@ import '../../ui/widgets/glass.dart';
 import '../../ui/widgets/header.dart';
 import '../../ui/widgets/states.dart';
 import 'wallet_screen.dart';
+import '../../ui/icons.dart';
 
 final depositInfoProvider = FutureProvider.autoDispose<DepositInfo>(
   (ref) => ref.watch(walletRepositoryProvider).depositInfo(),
@@ -234,7 +234,7 @@ class _DepositScreenState extends ConsumerState<DepositScreen> {
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Icon(FLucideIcons.shieldCheck, color: KzColors.link, size: 20),
+                                const Icon(KzIcons.shieldCheck, color: KzColors.link, size: 20),
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Text(
@@ -280,7 +280,7 @@ class _DestinationCard extends StatelessWidget {
     return GlassCard(
       child: Row(
         children: [
-          const Icon(FLucideIcons.landmark, color: KzColors.link, size: 22),
+          const Icon(KzIcons.landmark, color: KzColors.link, size: 22),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -305,7 +305,7 @@ class _DestinationCard extends StatelessWidget {
           GlassCircleButton(
             size: 36,
             semanticLabel: 'کپی شمارهٔ کارت',
-            icon: const Icon(FLucideIcons.copy, size: 16),
+            icon: const Icon(KzIcons.copy, size: 16),
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: digits));
               if (context.mounted) context.showSuccess('شمارهٔ کارت کپی شد.');
@@ -388,11 +388,7 @@ class _ReceiptPicker extends StatelessWidget {
                     : Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
-                            fileName == null ? FLucideIcons.imagePlus : FLucideIcons.image,
-                            color: KzColors.link,
-                            size: 28,
-                          ),
+                          Icon(fileName == null ? KzIcons.imagePlus : KzIcons.image, color: KzColors.link, size: 28),
                           const SizedBox(height: 8),
                           Text(
                             fileName ?? 'انتخاب تصویر رسید (JPG/PNG/WebP · حداکثر ۵ مگابایت)',

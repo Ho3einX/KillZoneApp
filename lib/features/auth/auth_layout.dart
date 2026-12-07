@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets/glass.dart';
 import '../../ui/widgets/header.dart';
+import '../../ui/widgets/media.dart';
+import '../../ui/icons.dart';
 
 class AuthLayout extends StatelessWidget {
   const AuthLayout({
@@ -17,6 +19,7 @@ class AuthLayout extends StatelessWidget {
     this.showBack = false,
     this.canSubmit = true,
     this.centered = false,
+    this.showLogo = false,
   });
 
   final String title;
@@ -28,6 +31,7 @@ class AuthLayout extends StatelessWidget {
   final bool showBack;
   final bool canSubmit;
   final bool centered;
+  final bool showLogo;
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +55,7 @@ class AuthLayout extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (showLogo) ...[const Center(child: KzLogo(size: 104)), const SizedBox(height: 14)],
                       if (!centered)
                         Text(
                           'KILLZONE',
@@ -151,7 +156,7 @@ class SubmitFab extends StatelessWidget {
             alignment: Alignment.center,
             child: busy
                 ? const SizedBox.square(dimension: 24, child: FCircularProgress(size: FCircularProgressSizeVariant.sm))
-                : const DirectionalIcon(FLucideIcons.chevronRight, color: Colors.white, size: 26),
+                : const DirectionalIcon(KzIcons.chevronRight, color: Colors.white, size: 26),
           ),
         ),
       ),

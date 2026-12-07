@@ -8,6 +8,8 @@ environment:
 
 dependencies:
   cached_network_image: ^4.1.1
+  cupertino_ui: ^1.1.7
+  cupertino_icons: ^2.0.0
   dio: ^5.11.1
   flutter:
     sdk: flutter
@@ -34,6 +36,7 @@ flutter:
     - assets/images/background/
     - assets/images/avatars/
     - assets/images/banners/
+    - assets/images/logo/
     - assets/fonts/vazirmatn/OFL.txt
 
   fonts:

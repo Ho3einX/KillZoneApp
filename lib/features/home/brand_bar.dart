@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,6 +10,7 @@ import '../../ui/widgets/glass.dart';
 import '../../ui/widgets/header.dart';
 import '../../ui/widgets/media.dart';
 import '../profile/profile_providers.dart';
+import '../../ui/icons.dart';
 
 final pendingInvitationsProvider = FutureProvider.autoDispose<List<RoomInvitation>>(
   (ref) => ref.watch(roomsRepositoryProvider).invitations(),
@@ -27,7 +27,7 @@ class BrandBar extends ConsumerWidget {
       leading: GlassCircleButton(
         semanticLabel: 'منو',
         badge: invites,
-        icon: const Icon(FLucideIcons.menu),
+        icon: const Icon(KzIcons.menu),
         onPressed: () => showKzSheet<void>(context, builder: (_) => QuickMenu(pendingInvitations: invites)),
       ),
       trailing: GestureDetector(
@@ -67,18 +67,18 @@ class QuickMenu extends StatelessWidget {
         const SizedBox(height: 12),
         MenuGroup(
           items: [
-            MenuItem(icon: FLucideIcons.swords, label: 'روم‌های فعال من', onTap: () => go('/my-rooms')),
-            MenuItem(icon: FLucideIcons.medal, label: 'تورنمنت‌ها', onTap: () => go('/tournaments')),
-            MenuItem(icon: FLucideIcons.users, label: 'تیم‌های من', onTap: () => go('/teams')),
+            MenuItem(icon: KzIcons.swords, label: 'روم‌های فعال من', onTap: () => go('/my-rooms')),
+            MenuItem(icon: KzIcons.medal, label: 'تورنمنت‌ها', onTap: () => go('/tournaments')),
+            MenuItem(icon: KzIcons.users, label: 'تیم‌های من', onTap: () => go('/teams')),
             MenuItem(
-              icon: FLucideIcons.userPlus,
+              icon: KzIcons.userPlus,
               label: 'دعوت‌های تیمی',
               badge: pendingInvitations,
               onTap: () => go('/team-inbox'),
             ),
-            MenuItem(icon: FLucideIcons.history, label: 'تاریخچهٔ امتیاز', onTap: () => go('/match-history')),
-            MenuItem(icon: FLucideIcons.lifeBuoy, label: 'پشتیبانی', onTap: () => go('/support')),
-            MenuItem(icon: FLucideIcons.settings, label: 'تنظیمات', onTap: () => go('/settings')),
+            MenuItem(icon: KzIcons.history, label: 'تاریخچهٔ امتیاز', onTap: () => go('/match-history')),
+            MenuItem(icon: KzIcons.lifeBuoy, label: 'پشتیبانی', onTap: () => go('/support')),
+            MenuItem(icon: KzIcons.settings, label: 'تنظیمات', onTap: () => go('/settings')),
           ],
         ),
       ],
@@ -149,8 +149,7 @@ class _MenuRow extends StatelessWidget {
               ),
               if (item.badge > 0) ...[CountBadge(count: item.badge), const SizedBox(width: 8)],
               if (item.trailing != null) ...[Text(item.trailing!, style: KzText.small), const SizedBox(width: 6)],
-              if (item.onTap != null)
-                const DirectionalIcon(FLucideIcons.chevronRight, size: 18, color: KzColors.textMuted),
+              if (item.onTap != null) const DirectionalIcon(KzIcons.chevronRight, size: 18, color: KzColors.textMuted),
             ],
           ),
         ),

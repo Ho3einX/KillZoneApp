@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -18,6 +17,7 @@ import '../../ui/widgets/media.dart';
 import '../../ui/widgets/states.dart';
 import '../auth/auth_flow.dart';
 import 'profile_providers.dart';
+import '../../ui/icons.dart';
 
 final avatarKeysProvider = FutureProvider.autoDispose<List<String>>((ref) async {
   final cached = ref.read(sessionProvider).info?.avatars;
@@ -149,7 +149,7 @@ class _EditFormState extends ConsumerState<_EditForm> {
             child: Stack(
               children: [
                 FramedAvatar(avatarKey: _avatar, size: 132),
-                const PositionedDirectional(bottom: 10, start: 10, child: CircleAvatarBadge(icon: FLucideIcons.camera)),
+                const PositionedDirectional(bottom: 10, start: 10, child: CircleAvatarBadge(icon: KzIcons.camera)),
               ],
             ),
           ),
@@ -192,7 +192,7 @@ class _EditFormState extends ConsumerState<_EditForm> {
           padding: const EdgeInsets.all(12),
           child: Row(
             children: [
-              const Icon(FLucideIcons.lock, size: 16, color: KzColors.textMuted),
+              const Icon(KzIcons.lock, size: 16, color: KzColors.textMuted),
               const SizedBox(width: 8),
               Expanded(child: Text('ایمیل ${widget.user.email} و UID بازی قابل تغییر نیستند.', style: KzText.caption)),
             ],

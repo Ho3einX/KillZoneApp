@@ -4,13 +4,14 @@ import 'package:material_ui/material_ui.dart';
 import '../theme.dart';
 import 'buttons.dart';
 import 'states.dart';
+import '../icons.dart';
 
 extension KzFeedback on BuildContext {
-  void showSuccess(String message) => _toast(message, FLucideIcons.circleCheck, KzColors.mint);
+  void showSuccess(String message) => _toast(message, KzIcons.circleCheck, KzColors.mint);
 
-  void showError(Object error) => _toast(errorMessage(error), FLucideIcons.circleAlert, KzColors.redLight);
+  void showError(Object error) => _toast(errorMessage(error), KzIcons.circleAlert, KzColors.redLight);
 
-  void showInfo(String message) => _toast(message, FLucideIcons.info, KzColors.link);
+  void showInfo(String message) => _toast(message, KzIcons.info, KzColors.link);
 
   void _toast(String message, IconData icon, Color color) {
     if (!mounted || message.isEmpty) return;

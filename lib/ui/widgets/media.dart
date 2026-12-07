@@ -1,9 +1,9 @@
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/config/app_config.dart';
 import '../theme.dart';
+import '../icons.dart';
 
 abstract final class AvatarArt {
   static const _art = [
@@ -148,7 +148,7 @@ class PrivateFileImage extends StatelessWidget {
       height: size,
       color: const Color(0x14FFFFFF),
       alignment: Alignment.center,
-      child: const Icon(FLucideIcons.image, color: KzColors.textMuted),
+      child: const Icon(KzIcons.image, color: KzColors.textMuted),
     );
     if (!AppConfig.isConfigured || token == null) return placeholder;
     return ClipRRect(
@@ -162,6 +162,37 @@ class PrivateFileImage extends StatelessWidget {
         fit: BoxFit.cover,
         placeholder: (_, _) => placeholder,
         errorWidget: (_, _, _) => placeholder,
+      ),
+    );
+  }
+}
+
+class KzLogo extends StatelessWidget {
+  const KzLogo({super.key, this.size = 96, this.glow = true});
+
+  static const asset = 'assets/images/logo/logo.webp';
+
+  final double size;
+  final bool glow;
+
+  @override
+  Widget build(BuildContext context) {
+    final image = Image.asset(
+      asset,
+      width: size,
+      height: size,
+      filterQuality: FilterQuality.high,
+      semanticLabel: 'KILLZONE',
+    );
+    if (!glow) return image;
+    return SizedBox.square(
+      dimension: size,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          boxShadow: [BoxShadow(color: const Color(0x550E58FA), blurRadius: size * 0.45, spreadRadius: -size * 0.12)],
+        ),
+        child: image,
       ),
     );
   }

@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,6 +12,7 @@ import '../../ui/widgets/paged_list.dart';
 import '../../ui/widgets/states.dart';
 import 'profile_providers.dart';
 import 'profile_screen.dart';
+import '../../ui/icons.dart';
 
 String scoreReasonLabel(ScoreChange c) => switch (c.source) {
   'result' => 'نتیجهٔ روم',
@@ -73,17 +73,17 @@ class _MatchHistoryScreenState extends ConsumerState<MatchHistoryScreen> {
                       childAspectRatio: 1.05,
                       children: [
                         StatTile(
-                          icon: FLucideIcons.gamepad2,
+                          icon: KzIcons.gamepad2,
                           label: 'بازی',
                           value: publicMe?.completedMatches == null ? '—' : Fa.number(publicMe!.completedMatches!),
                         ),
                         StatTile(
-                          icon: FLucideIcons.star,
+                          icon: KzIcons.star,
                           label: 'امتیاز',
                           value: rank == null ? '—' : Fa.number(rank.score),
                           color: KzColors.gold,
                         ),
-                        StatTile(icon: FLucideIcons.trophy, label: 'رده', value: rank?.tier?.name ?? '—'),
+                        StatTile(icon: KzIcons.trophy, label: 'رده', value: rank?.tier?.name ?? '—'),
                       ],
                     ),
                   ),
@@ -101,12 +101,12 @@ class _MatchHistoryScreenState extends ConsumerState<MatchHistoryScreen> {
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                             child: Row(
                               children: [
-                                const Icon(FLucideIcons.flag, size: 18, color: KzColors.link),
+                                const Icon(KzIcons.flag, size: 18, color: KzColors.link),
                                 const SizedBox(width: 10),
                                 Expanded(child: Text(m.displayName, style: KzText.bodyStrong)),
                                 Text(Fa.dateTime(m.completedAt), style: KzText.caption),
                                 const SizedBox(width: 6),
-                                const DirectionalIcon(FLucideIcons.chevronRight, size: 16, color: KzColors.textMuted),
+                                const DirectionalIcon(KzIcons.chevronRight, size: 16, color: KzColors.textMuted),
                               ],
                             ),
                           );
@@ -120,7 +120,7 @@ class _MatchHistoryScreenState extends ConsumerState<MatchHistoryScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
                     separator: 8,
                     empty: const EmptyView(
-                      icon: FLucideIcons.history,
+                      icon: KzIcons.history,
                       title: 'هنوز تغییری در امتیاز شما ثبت نشده است',
                       message: 'پس از انتشار نتایج بازی‌ها، امتیازها اینجا نمایش داده می‌شوند.',
                     ),
@@ -154,7 +154,7 @@ class _ScoreTile extends StatelessWidget {
             width: 36,
             height: 36,
             decoration: BoxDecoration(shape: BoxShape.circle, color: color.withValues(alpha: 0.15)),
-            child: Icon(up ? FLucideIcons.trendingUp : FLucideIcons.trendingDown, size: 18, color: color),
+            child: Icon(up ? KzIcons.trendingUp : KzIcons.trendingDown, size: 18, color: color),
           ),
           const SizedBox(width: 10),
           Expanded(

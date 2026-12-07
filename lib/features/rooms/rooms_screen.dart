@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,6 +14,7 @@ import '../../ui/widgets/paged_list.dart';
 import '../../ui/widgets/room_card.dart';
 import '../../ui/widgets/states.dart';
 import '../home/brand_bar.dart';
+import '../../ui/icons.dart';
 
 enum RoomTypeFilter { all, duo, multiplayer, battleRoyale, free }
 
@@ -126,7 +126,7 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
                   },
                   prefix: const Padding(
                     padding: EdgeInsetsDirectional.only(start: 12, end: 4),
-                    child: Icon(FLucideIcons.search, size: 18, color: KzColors.textMuted),
+                    child: Icon(KzIcons.search, size: 18, color: KzColors.textMuted),
                   ),
                 ),
               ),
@@ -175,7 +175,7 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
               empty: const EmptyView(
                 title: 'رومی پیدا نشد',
                 message: 'فیلترها یا عبارت جستجو را تغییر دهید.',
-                icon: FLucideIcons.swords,
+                icon: KzIcons.swords,
               ),
               itemBuilder: (context, room, _) => RoomCard(room: room, onOpen: () => context.push('/room/${room.id}')),
             ),

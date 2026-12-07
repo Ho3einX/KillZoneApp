@@ -1,11 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/notifications/unread_provider.dart';
 import '../ui/theme.dart';
 import '../ui/widgets/glass.dart';
+import '../ui/icons.dart';
 
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key, required this.shell});
@@ -56,9 +56,10 @@ class _AppShellState extends ConsumerState<AppShell> {
 }
 
 class NavItem {
-  const NavItem(this.icon, this.label);
+  const NavItem(this.icon, this.activeIcon, this.label);
 
   final IconData icon;
+  final IconData activeIcon;
   final String label;
 }
 
@@ -66,12 +67,12 @@ class FloatingNavBar extends StatelessWidget {
   const FloatingNavBar({super.key, required this.index, required this.onSelect, required this.unread});
 
   static const items = [
-    NavItem(FLucideIcons.house, 'خانه'),
-    NavItem(FLucideIcons.swords, 'روم‌ها'),
-    NavItem(FLucideIcons.trophy, 'رتبه‌بندی'),
-    NavItem(FLucideIcons.wallet, 'کیف پول'),
-    NavItem(FLucideIcons.bell, 'اعلان‌ها'),
-    NavItem(FLucideIcons.user, 'پروفایل'),
+    NavItem(KzIcons.house, KzIcons.houseFill, 'خانه'),
+    NavItem(KzIcons.gamepad, KzIcons.gamepadFill, 'روم‌ها'),
+    NavItem(KzIcons.leaderboard, KzIcons.leaderboardFill, 'رتبه‌بندی'),
+    NavItem(KzIcons.wallet, KzIcons.walletFill, 'کیف پول'),
+    NavItem(KzIcons.bell, KzIcons.bellFill, 'اعلان‌ها'),
+    NavItem(KzIcons.user, KzIcons.userFill, 'پروفایل'),
   ];
 
   final int index;
@@ -126,7 +127,11 @@ class _NavButton extends StatelessWidget {
     final icon = Stack(
       clipBehavior: Clip.none,
       children: [
-        Icon(item.icon, size: selected ? 20 : 22, color: selected ? Colors.white : const Color(0xCCF5F5F5)),
+        Icon(
+          selected ? item.activeIcon : item.icon,
+          size: selected ? 20 : 23,
+          color: selected ? Colors.white : const Color(0xCCF5F5F5),
+        ),
         if (badge > 0) PositionedDirectional(top: -8, end: -10, child: CountBadge(count: badge)),
       ],
     );

@@ -1,9 +1,9 @@
-import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
 import 'glass.dart';
+import '../icons.dart';
 
 class DirectionalIcon extends StatelessWidget {
   const DirectionalIcon(this.icon, {super.key, this.size, this.color});
@@ -28,7 +28,7 @@ class KzBackButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassCircleButton(
     semanticLabel: 'بازگشت',
-    icon: const DirectionalIcon(FLucideIcons.arrowLeft, size: 20),
+    icon: const DirectionalIcon(KzIcons.arrowLeft, size: 20),
     onPressed: onPressed ?? () => context.canPop() ? context.pop() : context.go('/home'),
   );
 }

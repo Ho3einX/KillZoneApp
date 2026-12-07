@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,6 +16,7 @@ import '../../ui/widgets/header.dart';
 import '../../ui/widgets/states.dart';
 import 'bank_card_screen.dart';
 import 'wallet_screen.dart';
+import '../../ui/icons.dart';
 
 class WithdrawScreen extends ConsumerStatefulWidget {
   const WithdrawScreen({super.key});
@@ -301,7 +301,7 @@ class _DestinationOption extends StatelessWidget {
             ),
           ),
           Icon(
-            selected ? FLucideIcons.circleCheck : FLucideIcons.circle,
+            selected ? KzIcons.circleCheck : KzIcons.circle,
             color: selected ? KzColors.blueSky : KzColors.textMuted,
             size: 22,
           ),

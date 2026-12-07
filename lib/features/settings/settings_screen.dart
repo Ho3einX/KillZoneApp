@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,6 +16,7 @@ import '../../ui/widgets/glass.dart';
 import '../../ui/widgets/header.dart';
 import '../../ui/widgets/states.dart';
 import '../home/brand_bar.dart';
+import '../../ui/icons.dart';
 
 final sessionsProvider = FutureProvider.autoDispose<SessionList>(
   (ref) => ref.watch(profileRepositoryProvider).sessions(),
@@ -169,10 +169,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   const SizedBox(height: 20),
                   MenuGroup(
                     items: [
-                      MenuItem(icon: FLucideIcons.shield, label: 'حریم خصوصی', onTap: () => context.push('/privacy')),
-                      MenuItem(icon: FLucideIcons.lifeBuoy, label: 'پشتیبانی', onTap: () => context.push('/support')),
+                      MenuItem(icon: KzIcons.shield, label: 'حریم خصوصی', onTap: () => context.push('/privacy')),
+                      MenuItem(icon: KzIcons.lifeBuoy, label: 'پشتیبانی', onTap: () => context.push('/support')),
                       MenuItem(
-                        icon: FLucideIcons.circleQuestionMark,
+                        icon: KzIcons.circleQuestionMark,
                         label: 'دربارهٔ KILLZONE',
                         trailing: Fa.digits(AppConfig.appVersion),
                         onTap: null,
@@ -282,7 +282,7 @@ class _SessionTile extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       child: Row(
         children: [
-          const Icon(FLucideIcons.tabletSmartphone, size: 20, color: KzColors.blueSky),
+          const Icon(KzIcons.tabletSmartphone, size: 20, color: KzColors.blueSky),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -320,7 +320,7 @@ class _RestrictionsSection extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
         child: Row(
           children: [
-            const Icon(FLucideIcons.circleCheck, size: 20, color: KzColors.greenLight),
+            const Icon(KzIcons.circleCheck, size: 20, color: KzColors.greenLight),
             const SizedBox(width: 12),
             Expanded(child: Text('محدودیت فعالی برای حساب شما ثبت نشده است.', style: KzText.body)),
           ],
@@ -338,7 +338,7 @@ class _RestrictionsSection extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(FLucideIcons.ban, size: 20, color: KzColors.redLight),
+                  const Icon(KzIcons.ban, size: 20, color: KzColors.redLight),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(

@@ -101,12 +101,17 @@ class RoomsRepository {
     parse: (_) {},
   )).message;
 
-  Future<String> inviteMember(String id, {required String teamId, required String userId, int? slot}) async =>
-      (await _api.post(
+  Future<ApiResponse<RoomInvitation>> invitePlayer(String id, {String? teamId, required String userId, int? slot}) =>
+      _api.post(
         '/rooms/$id/invitations',
-        body: {'team_id': teamId, 'user_id': userId, 'slot_number': ?slot},
-        parse: (_) {},
-      )).message;
+        body: {'team_id': ?teamId, 'user_id': userId, 'slot_number': ?slot},
+        parse: (d) => RoomInvitation.fromJson(asMap(d)),
+      );
+
+  Future<List<RoomInvitation>> sentInvitations(String id) async => (await _api.get(
+    '/rooms/$id/invitations',
+    parse: (d) => mapList(asMap(d)['items'], RoomInvitation.fromJson),
+  )).data;
 
   Future<List<RoomInvitation>> invitations({bool pendingOnly = true}) async => (await _api.get(
     '/room-invitations',

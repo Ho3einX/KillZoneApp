@@ -15,6 +15,7 @@ import '../../ui/widgets/fields.dart';
 import '../../ui/widgets/glass.dart';
 import '../../ui/widgets/header.dart';
 import '../../ui/widgets/states.dart';
+import '../../ui/icons.dart';
 
 final bankCardProvider = FutureProvider.autoDispose<BankCardState>((ref) => ref.watch(walletRepositoryProvider).card());
 
@@ -198,7 +199,7 @@ class _CardView extends StatelessWidget {
       tint: pending ? GlassTint.gold : GlassTint.blue,
       child: Row(
         children: [
-          const Icon(FLucideIcons.creditCard, color: KzColors.link),
+          const Icon(KzIcons.creditCard, color: KzColors.link),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

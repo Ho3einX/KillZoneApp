@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,6 +11,7 @@ import '../../ui/widgets/media.dart';
 import '../../ui/widgets/room_card.dart';
 import '../../ui/widgets/states.dart';
 import 'room_providers.dart';
+import '../../ui/icons.dart';
 
 class MyRoomsScreen extends ConsumerWidget {
   const MyRoomsScreen({super.key});
@@ -37,7 +37,7 @@ class MyRoomsScreen extends ConsumerWidget {
                         SliverFillRemaining(
                           hasScrollBody: false,
                           child: EmptyView(
-                            icon: FLucideIcons.swords,
+                            icon: KzIcons.swords,
                             title: 'روم فعالی ندارید',
                             message: 'در روم‌های باز ثبت‌نام کنید تا اینجا نمایش داده شوند.',
                             actionLabel: 'مشاهدهٔ روم‌ها',

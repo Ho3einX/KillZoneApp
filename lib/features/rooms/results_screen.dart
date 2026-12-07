@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format/persian.dart';
@@ -11,6 +10,7 @@ import '../../ui/widgets/glass.dart';
 import '../../ui/widgets/header.dart';
 import '../../ui/widgets/states.dart';
 import 'room_providers.dart';
+import '../../ui/icons.dart';
 
 class ResultsScreen extends ConsumerWidget {
   const ResultsScreen({super.key, required this.roomId});
@@ -29,7 +29,7 @@ class ResultsScreen extends ConsumerWidget {
             actions: [
               GlassCircleButton(
                 semanticLabel: 'به‌روزرسانی',
-                icon: const Icon(FLucideIcons.refreshCw, size: 18),
+                icon: const Icon(KzIcons.refreshCw, size: 18),
                 onPressed: () => ref.invalidate(roomResultProvider(roomId)),
               ),
             ],
@@ -44,7 +44,7 @@ class ResultsScreen extends ConsumerWidget {
                     const SliverFillRemaining(
                       hasScrollBody: false,
                       child: EmptyView(
-                        icon: FLucideIcons.hourglass,
+                        icon: KzIcons.hourglass,
                         title: 'نتیجه هنوز منتشر نشده است',
                         message: 'پس از بررسی و انتشار نتایج توسط داوران، اینجا نمایش داده می‌شود.',
                       ),

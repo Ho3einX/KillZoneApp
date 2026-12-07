@@ -6,6 +6,7 @@ import '../../core/network/api_exception.dart';
 import '../../core/network/error_messages.dart';
 import '../theme.dart';
 import 'buttons.dart';
+import '../icons.dart';
 
 String errorMessage(Object error) => error is ApiException ? error.message : ErrorMessages.unknown;
 
@@ -83,7 +84,7 @@ class EmptyView extends StatelessWidget {
     super.key,
     required this.title,
     this.message,
-    this.icon = FLucideIcons.inbox,
+    this.icon = KzIcons.inbox,
     this.actionLabel,
     this.onAction,
   });
@@ -110,7 +111,7 @@ class ErrorView extends StatelessWidget {
     final api = error is ApiException ? error as ApiException : null;
     final offline = api?.isConnectivity ?? false;
     return MessageView(
-      icon: offline ? FLucideIcons.wifiOff : FLucideIcons.circleAlert,
+      icon: offline ? KzIcons.wifiOff : KzIcons.circleAlert,
       iconColor: offline ? KzColors.textMuted : KzColors.redLight,
       title: offline ? 'اتصال برقرار نیست' : 'بارگذاری انجام نشد',
       message: errorMessage(error),

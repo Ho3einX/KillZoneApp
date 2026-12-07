@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,6 +10,7 @@ import '../../ui/widgets/header.dart';
 import '../../ui/widgets/paged_list.dart';
 import '../../ui/widgets/room_card.dart';
 import '../../ui/widgets/states.dart';
+import '../../ui/icons.dart';
 
 class TournamentsScreen extends ConsumerStatefulWidget {
   const TournamentsScreen({super.key});
@@ -53,7 +53,7 @@ class _TournamentsScreenState extends ConsumerState<TournamentsScreen> {
                     separator: 28,
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
                     empty: const EmptyView(
-                      icon: FLucideIcons.medal,
+                      icon: KzIcons.medal,
                       title: 'تورنمنتی در حال حاضر نیست',
                       message: 'تورنمنت‌های جدید پس از انتشار اینجا نمایش داده می‌شوند.',
                     ),

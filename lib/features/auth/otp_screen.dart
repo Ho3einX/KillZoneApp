@@ -13,7 +13,7 @@ import '../../data/repositories/auth_repository.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets/buttons.dart';
 import '../../ui/widgets/feedback.dart';
-import '../../ui/widgets/fields.dart';
+import '../../ui/icons.dart';
 import 'auth_flow.dart';
 import 'auth_layout.dart';
 
@@ -70,13 +70,13 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
 
   void _onChanged() {
     if (_error != null) setState(() => _error = null);
-    if (_controller.text.length == 6 && !_busy) _verify();
+    if (_controller.text.length == AuthValidators.otpLength && !_busy) _verify();
   }
 
   Future<void> _verify() async {
     final code = _controller.text;
-    if (code.length != 6) {
-      setState(() => _error = 'کد ۶ رقمی را کامل وارد کنید.');
+    if (code.length != AuthValidators.otpLength) {
+      setState(() => _error = 'کد ۵ رقمی را کامل وارد کنید.');
       return;
     }
     if (_busy) return;
@@ -101,6 +101,20 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _paste() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final code = extractOtp(data?.text);
+    if (!mounted) return;
+    if (code == null) {
+      context.showInfo('کد ۵ رقمی در حافظهٔ کپی پیدا نشد.');
+      return;
+    }
+    _controller.value = TextEditingValue(
+      text: code,
+      selection: TextSelection.collapsed(offset: code.length),
+    );
   }
 
   Future<void> _resend() async {
@@ -137,6 +151,14 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
         ),
         const SizedBox(height: 18),
         OtpInput(controller: _controller, focusNode: _focus, hasError: _error != null, onSubmitted: _verify),
+        const SizedBox(height: 6),
+        Center(
+          child: TextButton.icon(
+            onPressed: _busy ? null : _paste,
+            icon: const Icon(KzIcons.copy, size: 16, color: KzColors.link),
+            label: Text('چسباندن کد', style: KzText.small.copyWith(color: KzColors.link)),
+          ),
+        ),
         if (_error != null) ...[
           const SizedBox(height: 10),
           Text(
@@ -168,7 +190,7 @@ class OtpInput extends StatelessWidget {
     required this.focusNode,
     required this.hasError,
     required this.onSubmitted,
-    this.length = 6,
+    this.length = AuthValidators.otpLength,
   });
 
   final TextEditingController controller;
@@ -180,7 +202,7 @@ class OtpInput extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'کد تأیید ۶ رقمی',
+      label: 'کد تأیید ${Fa.digits(length)} رقمی',
       textField: true,
       child: Stack(
         children: [
@@ -196,8 +218,8 @@ class OtpInput extends StatelessWidget {
                 autofillHints: const [AutofillHints.oneTimeCode],
                 maxLength: length,
                 showCursor: false,
-                enableInteractiveSelection: false,
-                inputFormatters: [const DigitsOnlyFormatter(), LengthLimitingTextInputFormatter(length)],
+                enableInteractiveSelection: true,
+                inputFormatters: [OtpPasteFormatter(length)],
                 onSubmitted: (_) => onSubmitted(),
                 decoration: const InputDecoration(counterText: '', border: InputBorder.none),
               ),
@@ -234,6 +256,30 @@ class OtpInput extends StatelessWidget {
   }
 }
 
+String? extractOtp(String? text, [int length = AuthValidators.otpLength]) {
+  if (text == null) return null;
+  final match = RegExp('(?<!\\d)\\d{$length}(?!\\d)').firstMatch(Fa.latinDigits(text));
+  return match?.group(0);
+}
+
+class OtpPasteFormatter extends TextInputFormatter {
+  const OtpPasteFormatter(this.length);
+
+  final int length;
+
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final latin = Fa.latinDigits(newValue.text);
+    final pasted = latin.length - oldValue.text.length > 1 ? extractOtp(latin, length) : null;
+    var digits = pasted ?? latin.replaceAll(RegExp(r'\D'), '');
+    if (digits.length > length) digits = digits.substring(0, length);
+    return TextEditingValue(
+      text: digits,
+      selection: TextSelection.collapsed(offset: digits.length),
+    );
+  }
+}
+
 class _OtpBox extends StatelessWidget {
   const _OtpBox({required this.char, required this.active, required this.error});
 
@@ -245,9 +291,9 @@ class _OtpBox extends StatelessWidget {
   Widget build(BuildContext context) {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 120),
-      width: 46,
-      height: 58,
-      margin: const EdgeInsets.symmetric(horizontal: 4),
+      width: 52,
+      height: 62,
+      margin: const EdgeInsets.symmetric(horizontal: 5),
       alignment: Alignment.center,
       decoration: BoxDecoration(
         gradient: KzColors.glassGradient,

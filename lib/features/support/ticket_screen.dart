@@ -17,6 +17,7 @@ import '../../ui/widgets/media.dart';
 import '../../ui/widgets/states.dart';
 import 'support_screen.dart';
 import 'ticket_attachments.dart';
+import '../../ui/icons.dart';
 
 class TicketScreen extends ConsumerStatefulWidget {
   const TicketScreen({super.key, required this.ticketId});
@@ -228,7 +229,7 @@ class _Conversation extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           if (ticket.messages.isEmpty)
-            const EmptyView(icon: FLucideIcons.messageSquareText, title: 'پیامی در این تیکت نیست')
+            const EmptyView(icon: KzIcons.messageSquareText, title: 'پیامی در این تیکت نیست')
           else
             for (final m in ticket.messages) _Bubble(message: m, token: token),
         ],
@@ -374,7 +375,7 @@ class _Composer extends StatelessWidget {
                               behavior: HitTestBehavior.opaque,
                               onTap: full || sending ? null : onAttach,
                               child: Icon(
-                                FLucideIcons.paperclip,
+                                KzIcons.paperclip,
                                 size: 18,
                                 color: full ? KzColors.textFaint : KzColors.textMuted,
                               ),
@@ -426,7 +427,7 @@ class _SendButton extends StatelessWidget {
             ),
             child: sending
                 ? const SizedBox.square(dimension: 18, child: FCircularProgress(size: FCircularProgressSizeVariant.sm))
-                : const DirectionalIcon(FLucideIcons.sendHorizontal, size: 20, color: Colors.white),
+                : const DirectionalIcon(KzIcons.sendHorizontal, size: 20, color: Colors.white),
           ),
         ),
       ),
@@ -447,7 +448,7 @@ class _ClosedNotice extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           child: Row(
             children: [
-              const Icon(FLucideIcons.lock, size: 18, color: KzColors.textMuted),
+              const Icon(KzIcons.lock, size: 18, color: KzColors.textMuted),
               const SizedBox(width: 10),
               Expanded(child: Text('این تیکت بسته شده و امکان ارسال پیام ندارد.', style: KzText.small)),
             ],

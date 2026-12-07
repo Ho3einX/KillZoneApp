@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,6 +11,7 @@ import '../../ui/widgets/glass.dart';
 import '../../ui/widgets/header.dart';
 import '../../ui/widgets/paged_list.dart';
 import '../../ui/widgets/states.dart';
+import '../../ui/icons.dart';
 
 Color ticketStatusColor(String status) => switch (status) {
   'pending' => KzColors.amber,
@@ -88,7 +88,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
           KzHeader(
             title: 'پشتیبانی',
             actions: [
-              GlassCircleButton(semanticLabel: 'تیکت جدید', icon: const Icon(FLucideIcons.plus), onPressed: _newTicket),
+              GlassCircleButton(semanticLabel: 'تیکت جدید', icon: const Icon(KzIcons.plus), onPressed: _newTicket),
             ],
           ),
           Expanded(
@@ -108,7 +108,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
                     controller: _paged,
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
                     empty: EmptyView(
-                      icon: FLucideIcons.messageSquareText,
+                      icon: KzIcons.messageSquareText,
                       title: _status == null ? 'هنوز تیکتی ثبت نکرده‌اید' : 'تیکتی با این وضعیت ندارید',
                       message: _status == null ? 'برای طرح سؤال یا مشکل، یک تیکت جدید بسازید.' : null,
                       actionLabel: _status == null ? 'تیکت جدید' : null,
@@ -143,7 +143,7 @@ class TicketTile extends StatelessWidget {
             width: 40,
             height: 40,
             decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x14FFFFFF)),
-            child: const Icon(FLucideIcons.messageSquareText, size: 18, color: KzColors.link),
+            child: const Icon(KzIcons.messageSquareText, size: 18, color: KzColors.link),
           ),
           const SizedBox(width: 12),
           Expanded(

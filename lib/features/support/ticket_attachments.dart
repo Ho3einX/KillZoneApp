@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,6 +11,7 @@ import '../../data/models/misc.dart';
 import '../../data/repositories/uploads_repository.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets/feedback.dart';
+import '../../ui/icons.dart';
 
 const maxTicketAttachments = 5;
 
@@ -66,7 +66,7 @@ class AttachmentChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(FLucideIcons.paperclip, size: 14, color: KzColors.link),
+          const Icon(KzIcons.paperclip, size: 14, color: KzColors.link),
           const SizedBox(width: 6),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 140),
@@ -88,7 +88,7 @@ class AttachmentChip extends StatelessWidget {
               onTap: onRemove,
               child: const Padding(
                 padding: EdgeInsets.all(6),
-                child: Icon(FLucideIcons.x, size: 14, color: KzColors.textMuted),
+                child: Icon(KzIcons.x, size: 14, color: KzColors.textMuted),
               ),
             ),
           ),

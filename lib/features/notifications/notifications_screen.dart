@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -14,6 +13,7 @@ import '../../ui/widgets/glass.dart';
 import '../../ui/widgets/paged_list.dart';
 import '../../ui/widgets/states.dart';
 import 'unread_provider.dart';
+import '../../ui/icons.dart';
 
 String? deepLinkPath(DeepLink? link) {
   final id = link?.id;
@@ -29,13 +29,13 @@ String? deepLinkPath(DeepLink? link) {
 }
 
 IconData notificationIcon(String type) {
-  if (type.contains('team') || type.contains('invitation')) return FLucideIcons.users;
-  if (type.contains('prize') || type.contains('result')) return FLucideIcons.trophy;
-  if (type.contains('ticket')) return FLucideIcons.lifeBuoy;
+  if (type.contains('team') || type.contains('invitation')) return KzIcons.users;
+  if (type.contains('prize') || type.contains('result')) return KzIcons.trophy;
+  if (type.contains('ticket')) return KzIcons.lifeBuoy;
   const money = ['deposit', 'withdraw', 'wallet', 'fee'];
-  if (money.any(type.contains)) return FLucideIcons.wallet;
-  if (type.contains('room')) return FLucideIcons.swords;
-  return FLucideIcons.bell;
+  if (money.any(type.contains)) return KzIcons.wallet;
+  if (type.contains('room')) return KzIcons.swords;
+  return KzIcons.bell;
 }
 
 class NotificationsScreen extends ConsumerStatefulWidget {
@@ -126,7 +126,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                     Expanded(child: Text('اعلان‌ها', style: KzText.title.copyWith(fontSize: 24))),
                     GlassCircleButton(
                       semanticLabel: 'خواندن همه',
-                      icon: const Icon(FLucideIcons.checkCheck, size: 20),
+                      icon: const Icon(KzIcons.checkCheck, size: 20),
                       onPressed: ref.watch(unreadCountProvider) == 0 || _markingAll ? null : _markAll,
                     ),
                   ],
@@ -150,7 +150,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               controller: _paged,
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
               empty: EmptyView(
-                icon: FLucideIcons.bellOff,
+                icon: KzIcons.bellOff,
                 title: _tab == 1 ? 'اعلان خوانده‌نشده‌ای ندارید' : 'اعلانی ندارید',
               ),
               itemBuilder: (context, n, _) => _NotificationTile(notification: n, onTap: () => _open(n)),

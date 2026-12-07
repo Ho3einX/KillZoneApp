@@ -235,15 +235,23 @@ class Seat {
 }
 
 class Slot {
-  const Slot({required this.slotNumber, required this.seats});
+  const Slot({required this.slotNumber, required this.seats, this.pendingInvitations = 0});
 
-  factory Slot.fromJson(JsonMap json) =>
-      Slot(slotNumber: asInt(json['slot_number']), seats: mapList(json['seats'], Seat.fromJson));
+  factory Slot.fromJson(JsonMap json) => Slot(
+    slotNumber: asInt(json['slot_number']),
+    seats: mapList(json['seats'], Seat.fromJson),
+    pendingInvitations: asInt(json['pending_invitations']),
+  );
 
   final int slotNumber;
   final List<Seat> seats;
+  final int pendingInvitations;
 
   int get occupiedCount => seats.where((s) => s.occupied).length;
+  int get freeCount => seats.length - occupiedCount;
+  int get openCount => (freeCount - pendingInvitations).clamp(0, seats.length);
+  Seat? get firstFreeSeat => seats.where((s) => !s.occupied).firstOrNull;
+  bool hasPlayer(String? id) => id != null && seats.any((s) => s.player?.id == id);
   bool get isFull => seats.every((s) => s.occupied);
   bool get isEmpty => seats.every((s) => !s.occupied);
   String? get teamName => seats.map((s) => s.registeredWithTeam).whereType<String>().firstOrNull;
@@ -289,15 +297,19 @@ class RoomInvitation {
     required this.roomName,
     required this.roomEntryFee,
     required this.roomIsFree,
-    required this.teamName,
+    this.teamName,
     this.failReasonLabel,
     this.slotNumber,
     this.createdAt,
+    this.inviter,
+    this.invitee,
   });
 
   factory RoomInvitation.fromJson(JsonMap json) {
     final room = asMap(json['room']);
-    final team = asMap(json['team']);
+    final team = asMapOrNull(json['team']);
+    final inviter = asMapOrNull(json['inviter']);
+    final invitee = asMapOrNull(json['invitee']);
     return RoomInvitation(
       id: asString(json['id']),
       kind: asString(json['kind']),
@@ -308,9 +320,11 @@ class RoomInvitation {
       roomName: asString(room['display_name']),
       roomEntryFee: asInt(room['entry_fee']),
       roomIsFree: asBool(room['is_free']),
-      teamName: asString(team['name']),
+      teamName: asStringOrNull(team?['name']),
       slotNumber: asIntOrNull(json['slot_number']),
       createdAt: asDate(json['created_at']),
+      inviter: inviter == null ? null : UserSummary.fromJson(inviter),
+      invitee: invitee == null ? null : UserSummary.fromJson(invitee),
     );
   }
 
@@ -323,11 +337,16 @@ class RoomInvitation {
   final String roomName;
   final int roomEntryFee;
   final bool roomIsFree;
-  final String teamName;
+  final String? teamName;
   final int? slotNumber;
   final DateTime? createdAt;
+  final UserSummary? inviter;
+  final UserSummary? invitee;
 
   bool get isPending => status == 'pending';
+  bool get isAccepted => status == 'accepted';
+
+  String get fromLabel => inviter?.displayName ?? teamName ?? 'KILLZONE';
 }
 
 class ResultPlacement {

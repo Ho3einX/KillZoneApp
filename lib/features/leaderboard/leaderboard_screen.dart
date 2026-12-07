@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -14,6 +13,7 @@ import '../../ui/widgets/paged_list.dart';
 import '../../ui/widgets/states.dart';
 import '../home/brand_bar.dart';
 import '../profile/profile_providers.dart';
+import '../../ui/icons.dart';
 
 final tiersProvider = FutureProvider.autoDispose<List<RankTier>>(
   (ref) => ref.watch(rankingsRepositoryProvider).tiers(),
@@ -112,7 +112,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                   if (items.isEmpty)
                     const SliverFillRemaining(
                       hasScrollBody: false,
-                      child: EmptyView(title: 'رده‌ای تعریف نشده است', icon: FLucideIcons.trophy),
+                      child: EmptyView(title: 'رده‌ای تعریف نشده است', icon: KzIcons.trophy),
                     )
                   else ...[
                     SliverToBoxAdapter(
@@ -130,12 +130,12 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
               PagedSliverList<Season>(
                 controller: _seasonController,
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 120),
-                empty: const EmptyView(title: 'هنوز فصلی بایگانی نشده است', icon: FLucideIcons.history),
+                empty: const EmptyView(title: 'هنوز فصلی بایگانی نشده است', icon: KzIcons.history),
                 itemBuilder: (context, s, _) => GlassCard(
                   onTap: () => context.push('/season/${s.id}'),
                   child: Row(
                     children: [
-                      const Icon(FLucideIcons.trophy, color: KzColors.gold, size: 20),
+                      const Icon(KzIcons.trophy, color: KzColors.gold, size: 20),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
@@ -175,7 +175,7 @@ class _TierBoard extends ConsumerWidget {
         return [
           if (b.items.isEmpty)
             const SliverToBoxAdapter(
-              child: EmptyView(title: 'هنوز بازیکنی در این رده نیست', icon: FLucideIcons.users),
+              child: EmptyView(title: 'هنوز بازیکنی در این رده نیست', icon: KzIcons.users),
             )
           else ...[
             SliverToBoxAdapter(child: Podium(entries: top)),

@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -18,6 +17,7 @@ import '../../ui/widgets/room_card.dart';
 import '../../ui/widgets/states.dart';
 import '../home/home_screen.dart';
 import 'room_providers.dart';
+import '../../ui/icons.dart';
 
 class RoomDetailScreen extends ConsumerStatefulWidget {
   const RoomDetailScreen({super.key, required this.roomId});
@@ -111,7 +111,7 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
             actions: [
               GlassCircleButton(
                 semanticLabel: 'به‌روزرسانی',
-                icon: const Icon(FLucideIcons.refreshCw, size: 18),
+                icon: const Icon(KzIcons.refreshCw, size: 18),
                 onPressed: () => ref.invalidate(roomProvider(widget.roomId)),
               ),
             ],
@@ -134,7 +134,7 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                             const SizedBox(height: 14),
                             KzButton(
                               label: 'لابی و جایگاه‌ها',
-                              icon: FLucideIcons.layoutGrid,
+                              icon: KzIcons.layoutGrid,
                               onPressed: () => context.push('/room/${room.id}/lobby'),
                             ),
                             const SizedBox(height: 10),
@@ -161,14 +161,10 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                                 onTap: () => context.push('/room/${room.id}/results'),
                                 child: Row(
                                   children: [
-                                    const Icon(FLucideIcons.trophy, color: KzColors.link, size: 20),
+                                    const Icon(KzIcons.trophy, color: KzColors.link, size: 20),
                                     const SizedBox(width: 10),
                                     Expanded(child: Text('نتایج روم', style: KzText.bodyStrong)),
-                                    const DirectionalIcon(
-                                      FLucideIcons.chevronRight,
-                                      color: KzColors.textMuted,
-                                      size: 18,
-                                    ),
+                                    const DirectionalIcon(KzIcons.chevronRight, color: KzColors.textMuted, size: 18),
                                   ],
                                 ),
                               ),
@@ -413,18 +409,18 @@ class _Specs extends StatelessWidget {
     return _Section(
       title: 'مشخصات بازی',
       children: [
-        const _KeyValue(icon: FLucideIcons.gamepad2, label: 'بازی', value: 'کالاف دیوتی موبایل'),
-        _KeyValue(icon: FLucideIcons.crosshair, label: 'مود', value: room.gameTypeLabel),
-        _KeyValue(icon: FLucideIcons.users, label: 'قالب', value: room.teamFormatLabel),
+        const _KeyValue(icon: KzIcons.gamepad2, label: 'بازی', value: 'کالاف دیوتی موبایل'),
+        _KeyValue(icon: KzIcons.crosshair, label: 'مود', value: room.gameTypeLabel),
+        _KeyValue(icon: KzIcons.users, label: 'قالب', value: room.teamFormatLabel),
         _KeyValue(
-          icon: FLucideIcons.armchair,
+          icon: KzIcons.armchair,
           label: 'ظرفیت',
           value: room.isTeamFormat
               ? '${Fa.digits(room.slotCount)} تیم / ${Fa.digits(room.playerCapacity)} نفر'
               : '${Fa.digits(room.playerCapacity)} نفر',
         ),
-        _KeyValue(icon: FLucideIcons.tag, label: 'نوع', value: room.kindLabel),
-        _KeyValue(icon: FLucideIcons.award, label: 'مدل جایزه', value: room.payoutModelLabel),
+        _KeyValue(icon: KzIcons.tag, label: 'نوع', value: room.kindLabel),
+        _KeyValue(icon: KzIcons.award, label: 'مدل جایزه', value: room.payoutModelLabel),
       ],
     );
   }
@@ -476,7 +472,7 @@ class _Prizes extends StatelessWidget {
           ),
         if (p.perKillAmount != null && p.perKillAmount! > 0)
           _KeyValue(
-            icon: FLucideIcons.crosshair,
+            icon: KzIcons.crosshair,
             label: 'جایزهٔ هر کیل',
             value: Fa.toman(p.perKillAmount!),
             color: KzColors.gold,
@@ -589,24 +585,19 @@ class _RefundPolicyCard extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         if (room.registrationDeadline != null)
-          _KeyValue(icon: FLucideIcons.clock, label: 'مهلت لغو', value: Fa.dateTime(room.registrationDeadline)),
+          _KeyValue(icon: KzIcons.clock, label: 'مهلت لغو', value: Fa.dateTime(room.registrationDeadline)),
         if (!room.isFree) ...[
+          _KeyValue(icon: KzIcons.rotateCcw, label: 'مبلغ قابل بازگشت', value: Fa.toman(refund), color: KzColors.mint),
           _KeyValue(
-            icon: FLucideIcons.rotateCcw,
-            label: 'مبلغ قابل بازگشت',
-            value: Fa.toman(refund),
-            color: KzColors.mint,
-          ),
-          _KeyValue(
-            icon: FLucideIcons.minus,
+            icon: KzIcons.minus,
             label: 'مبلغ کسرشونده',
             value: Fa.toman(room.entryFee - refund),
             color: KzColors.redLight,
           ),
-          _KeyValue(icon: FLucideIcons.percent, label: 'کارمزد پلتفرم', value: Fa.percentFromBps(room.platformFeeBps)),
+          _KeyValue(icon: KzIcons.percent, label: 'کارمزد پلتفرم', value: Fa.percentFromBps(room.platformFeeBps)),
         ],
         _KeyValue(
-          icon: FLucideIcons.ban,
+          icon: KzIcons.ban,
           label: 'لغو روم توسط مدیر',
           value: 'بازگشت ${Fa.percentFromBps(policy.cancelRefundBps)}',
         ),

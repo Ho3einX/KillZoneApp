@@ -84,15 +84,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     return AuthLayout(
       tabLabel: 'ورود / ثبت‌نام',
       title: 'ورود',
-      subtitle: 'برای ادامه، نشانی Gmail خود را وارد کنید',
+      subtitle: 'برای ادامه، نشانی ایمیل خود را وارد کنید',
+      showLogo: true,
       busy: _busy,
       onSubmit: _submit,
       children: [
         KzTextField(
           controller: _email,
           focusNode: _focus,
-          label: 'ایمیل (Gmail)',
-          hint: 'name@gmail.com',
+          label: 'ایمیل',
+          hint: 'name@example.com',
           errorText: _error,
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.done,
@@ -103,7 +104,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         ),
         const SizedBox(height: 14),
         Text(
-          'کد ۶ رقمی ورود به این ایمیل ارسال می‌شود. اگر حساب ندارید، پس از تأیید کد ثبت‌نام را کامل می‌کنید.',
+          'کد ۵ رقمی ورود به این ایمیل ارسال می‌شود. اگر حساب ندارید، پس از تأیید کد پروفایل خود را کامل می‌کنید.',
           style: KzText.small,
         ),
       ],

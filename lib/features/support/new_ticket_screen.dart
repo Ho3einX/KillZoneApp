@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -18,6 +17,7 @@ import '../../ui/widgets/header.dart';
 import '../../ui/widgets/states.dart';
 import '../wallet/deposit_screen.dart';
 import 'ticket_attachments.dart';
+import '../../ui/icons.dart';
 
 final ticketCategoriesProvider = FutureProvider.autoDispose<List<TicketCategory>>(
   (ref) => ref.watch(ticketsRepositoryProvider).categories(),
@@ -251,7 +251,7 @@ class _AttachmentArea extends StatelessWidget {
                     : Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(FLucideIcons.paperclip, size: 18, color: full ? KzColors.textFaint : KzColors.link),
+                          Icon(KzIcons.paperclip, size: 18, color: full ? KzColors.textFaint : KzColors.link),
                           const SizedBox(width: 8),
                           Flexible(
                             child: Text(

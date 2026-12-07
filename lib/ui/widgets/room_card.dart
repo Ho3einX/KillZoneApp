@@ -1,4 +1,3 @@
-import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format/persian.dart';
@@ -8,6 +7,7 @@ import 'buttons.dart';
 import 'chips.dart';
 import 'glass.dart';
 import 'media.dart';
+import '../icons.dart';
 
 Color roomStatusColor(String status) => switch (status) {
   'open' => KzColors.mint,
@@ -102,7 +102,7 @@ class _GamePill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(FLucideIcons.crosshair, size: 12, color: KzColors.blueSky),
+          const Icon(KzIcons.crosshair, size: 12, color: KzColors.blueSky),
           const SizedBox(width: 5),
           Text(text, style: KzText.caption.copyWith(color: KzColors.text, height: 1.2)),
         ],
@@ -205,7 +205,7 @@ class RoomCard extends StatelessWidget {
             const SizedBox(height: 6),
             Row(
               children: [
-                const Icon(FLucideIcons.crosshair, size: 14, color: KzColors.blueSky),
+                const Icon(KzIcons.crosshair, size: 14, color: KzColors.blueSky),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
@@ -228,7 +228,7 @@ class RoomCard extends StatelessWidget {
             const SizedBox(height: 4),
             Row(
               children: [
-                const Icon(FLucideIcons.calendar, size: 14, color: KzColors.textMuted),
+                const Icon(KzIcons.calendar, size: 14, color: KzColors.textMuted),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(roomSchedule(room), style: KzText.small.copyWith(color: KzColors.text)),
@@ -240,7 +240,7 @@ class RoomCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: MoneyTile(
-                    icon: FLucideIcons.trophy,
+                    icon: KzIcons.trophy,
                     gold: true,
                     caption: winners > 0
                         ? 'جایزه · برای ${Fa.digits(winners)} نفر'
@@ -251,7 +251,7 @@ class RoomCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: MoneyTile(
-                    icon: FLucideIcons.ticket,
+                    icon: KzIcons.ticket,
                     caption: 'هزینهٔ ورود',
                     value: room.isFree ? 'رایگان' : Fa.toman(room.entryFee),
                   ),

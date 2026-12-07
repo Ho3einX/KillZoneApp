@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -20,6 +19,7 @@ import '../../ui/widgets/media.dart';
 import '../../ui/widgets/states.dart';
 import '../home/brand_bar.dart';
 import 'teams_screen.dart';
+import '../../ui/icons.dart';
 
 final teamProvider = FutureProvider.autoDispose.family<Team, String>(
   (ref, id) => ref.watch(teamsRepositoryProvider).team(id),
@@ -97,18 +97,10 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
           const SizedBox(height: 14),
           MenuGroup(
             items: [
+              MenuItem(icon: KzIcons.user, label: 'مشاهدهٔ پروفایل', onTap: () => Navigator.of(context).pop('profile')),
+              MenuItem(icon: KzIcons.star, label: 'انتقال سرگروهی', onTap: () => Navigator.of(context).pop('leader')),
               MenuItem(
-                icon: FLucideIcons.user,
-                label: 'مشاهدهٔ پروفایل',
-                onTap: () => Navigator.of(context).pop('profile'),
-              ),
-              MenuItem(
-                icon: FLucideIcons.star,
-                label: 'انتقال سرگروهی',
-                onTap: () => Navigator.of(context).pop('leader'),
-              ),
-              MenuItem(
-                icon: FLucideIcons.userMinus,
+                icon: KzIcons.userMinus,
                 label: 'حذف از تیم',
                 color: KzColors.redLight,
                 onTap: () => Navigator.of(context).pop('remove'),
@@ -173,11 +165,7 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
           KzHeader(
             title: 'مدیریت تیم',
             actions: [
-              GlassCircleButton(
-                semanticLabel: 'به‌روزرسانی',
-                icon: const Icon(FLucideIcons.refreshCw),
-                onPressed: _refresh,
-              ),
+              GlassCircleButton(semanticLabel: 'به‌روزرسانی', icon: const Icon(KzIcons.refreshCw), onPressed: _refresh),
             ],
           ),
           Expanded(
@@ -260,7 +248,7 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
                             if (t.isLeader) ...[
                               KzButton(
                                 label: 'حذف تیم',
-                                icon: FLucideIcons.trash2,
+                                icon: KzIcons.trash2,
                                 variant: KzButtonVariant.danger,
                                 onPressed: () => _delete(t),
                               ),
@@ -273,7 +261,7 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
                             ] else
                               KzButton(
                                 label: 'خروج از تیم',
-                                icon: FLucideIcons.logOut,
+                                icon: KzIcons.logOut,
                                 variant: KzButtonVariant.danger,
                                 loading: _busy.contains('leave'),
                                 onPressed: () => _leave(t),
@@ -368,7 +356,7 @@ class _InviteCodeCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       child: Row(
         children: [
-          const Icon(FLucideIcons.keyRound, size: 20, color: KzColors.blueSky),
+          const Icon(KzIcons.keyRound, size: 20, color: KzColors.blueSky),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -382,7 +370,7 @@ class _InviteCodeCard extends StatelessWidget {
           GlassCircleButton(
             size: 38,
             semanticLabel: 'کپی کد دعوت',
-            icon: const Icon(FLucideIcons.copy, size: 17),
+            icon: const Icon(KzIcons.copy, size: 17),
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: code));
               if (context.mounted) context.showInfo('کد دعوت کپی شد.');
@@ -395,7 +383,7 @@ class _InviteCodeCard extends StatelessWidget {
                 : GlassCircleButton(
                     size: 38,
                     semanticLabel: 'ساخت کد جدید',
-                    icon: const Icon(FLucideIcons.refreshCw, size: 17),
+                    icon: const Icon(KzIcons.refreshCw, size: 17),
                     onPressed: onRegenerate,
                   ),
           ],
@@ -438,7 +426,7 @@ class _MemberTile extends StatelessWidget {
                     ),
                     if (member.isLeader) ...[
                       const SizedBox(width: 6),
-                      const Icon(FLucideIcons.star, size: 14, color: KzColors.gold),
+                      const Icon(KzIcons.star, size: 14, color: KzColors.gold),
                     ],
                   ],
                 ),
@@ -451,7 +439,7 @@ class _MemberTile extends StatelessWidget {
             const SizedBox.square(dimension: 28, child: LoadingView(padding: EdgeInsets.all(4)))
           else if (showActions) ...[
             const SizedBox(width: 8),
-            const Icon(FLucideIcons.ellipsisVertical, size: 18, color: KzColors.textMuted),
+            const Icon(KzIcons.ellipsisVertical, size: 18, color: KzColors.textMuted),
           ],
         ],
       ),

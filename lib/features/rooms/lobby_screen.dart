@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +10,8 @@ import '../../core/network/api_exception.dart';
 import '../../core/network/idempotency.dart';
 import '../../data/models/room.dart';
 import '../../data/models/team.dart';
+import '../../data/models/user.dart';
+import '../../ui/widgets/fields.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets/buttons.dart';
 import '../../ui/widgets/chips.dart';
@@ -21,6 +24,7 @@ import '../../ui/widgets/states.dart';
 import '../home/home_screen.dart';
 import '../profile/profile_providers.dart';
 import 'room_providers.dart';
+import '../../ui/icons.dart';
 
 class LobbyScreen extends ConsumerStatefulWidget {
   const LobbyScreen({super.key, required this.roomId});
@@ -149,24 +153,105 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
     );
   }
 
-  Future<void> _inviteMember(Room room) async {
-    final teams = await ref.read(myTeamsProvider.future).catchError((Object _) => <Team>[]);
-    if (!mounted) return;
-    final me = ref.read(meProvider).value?.id;
-    final eligible = teams.where((t) => t.isLeader && t.members.any((m) => m.id != me)).toList();
-    if (eligible.isEmpty) {
-      context.showInfo('برای دعوت باید سرگروه تیمی با حداقل یک عضو دیگر باشید.');
-      return;
-    }
-    final pick = await showKzSheet<(Team, TeamMember)>(
+  Future<void> _randomSeat(Room room) async {
+    final ok = await confirmAction(
       context,
-      builder: (context) => _MemberPicker(teams: eligible, myId: me),
+      title: 'نشستن تصادفی',
+      message: room.isFree
+          ? 'یک صندلی خالی به‌صورت تصادفی برای شما انتخاب می‌شود.'
+          : 'هزینهٔ ورود ${Fa.toman(room.entryFee)} از کیف پول کسر و یک صندلی خالی به‌صورت تصادفی برای شما انتخاب می‌شود.',
+      confirmLabel: 'بنشین',
     );
-    if (pick == null || !mounted) return;
+    if (!ok) return;
     final repo = ref.read(roomsRepositoryProvider);
     await _run(
-      () => repo.inviteMember(room.id, teamId: pick.$1.id, userId: pick.$2.id, slot: room.myRegistration?.slotNumber),
+      () async =>
+          (await repo.register(room.id, idempotencyKey: _register.keyFor({'room': room.id, 'random': true}))).message,
+      idem: _register,
     );
+  }
+
+  bool _canSitAsTeam(Room room, RoomSlots slots, Slot slot, String? myId) {
+    if (!room.isTeamFormat || !room.isOpen || slots.movementLocked) return false;
+    final inSlot = room.isRegistered && slot.hasPlayer(myId);
+    return slot.openCount >= (inSlot ? 1 : 2);
+  }
+
+  Future<void> _sitAsTeam(Room room, RoomSlots slots, Slot slot) async {
+    if (_busy) return;
+    final myId = ref.read(meProvider).value?.id;
+    final target = await showKzSheet<SitAsTeamChoice>(
+      context,
+      builder: (context) => SitAsTeamSheet(
+        slotNumber: slot.slotNumber,
+        openSeats: slot.openCount,
+        myId: myId,
+        canRegisterWholeTeam: !room.isRegistered && slot.isEmpty && slot.pendingInvitations == 0,
+      ),
+    );
+    if (target == null || !mounted) return;
+    if (target.wholeTeam) {
+      await _registerTeam(room, slot);
+      return;
+    }
+    final invitee = target.invitee!;
+    final inSlot = room.isRegistered && slot.hasPlayer(myId);
+    final seatLine = inSlot
+        ? 'شما در همین تیم نشسته‌اید.'
+        : room.isRegistered
+        ? 'جایگاه شما به تیم ${Fa.digits(slot.slotNumber)} منتقل می‌شود.'
+        : room.isFree
+        ? 'همین حالا در تیم ${Fa.digits(slot.slotNumber)} می‌نشینید.'
+        : 'هزینهٔ ورود ${Fa.toman(room.entryFee)} از کیف پول شما کسر و همین حالا در تیم ${Fa.digits(slot.slotNumber)} می‌نشینید.';
+    final ok = await confirmAction(
+      context,
+      title: 'نشستن تیمی با ${invitee.displayName}',
+      message: '$seatLine ${invitee.displayName} پس از تأیید دعوت کنار شما می‌نشیند.',
+      confirmLabel: 'بنشین و دعوت کن',
+    );
+    if (!ok || !mounted) return;
+    final repo = ref.read(roomsRepositoryProvider);
+    setState(() => _busy = true);
+    var seated = inSlot;
+    try {
+      if (!room.isRegistered) {
+        final body = {'room': room.id, 'slot': slot.slotNumber};
+        await repo.register(room.id, slot: slot.slotNumber, idempotencyKey: _register.keyFor(body));
+        _register.reset();
+      } else if (!inSlot) {
+        final seat = slot.firstFreeSeat;
+        if (seat == null) {
+          throw const ApiException(kind: ApiErrorKind.http, code: 'slot_full', message: 'این تیم صندلی خالی ندارد.');
+        }
+        await repo.moveSeat(room.id, slot: slot.slotNumber, seat: seat.seatNumber);
+      }
+      seated = true;
+      await repo.invitePlayer(room.id, teamId: target.teamId, userId: invitee.id, slot: slot.slotNumber);
+      if (!mounted) return;
+      context.showSuccess('در تیم ${Fa.digits(slot.slotNumber)} نشستید. دعوت برای ${invitee.displayName} ارسال شد.');
+    } on ApiException catch (e) {
+      if (e.code != 'idempotency_in_progress') _register.reset();
+      if (!mounted) return;
+      context.showError(e);
+      if (!seated && e.code == 'insufficient_balance') await context.push('/deposit');
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+        _changed();
+        ref.invalidate(roomSentInvitationsProvider(room.id));
+      }
+    }
+  }
+
+  Future<void> _inviteToMySlot(Room room, RoomSlots? slots) async {
+    final mine = room.myRegistration?.slotNumber;
+    final slot = slots?.slots.where((s) => s.slotNumber == mine).firstOrNull;
+    if (slots == null || slot == null) return;
+    if (slot.openCount < 1) {
+      context.showInfo('تیم شما صندلی خالیِ رزرونشده ندارد.');
+      return;
+    }
+    await _sitAsTeam(room, slots, slot);
   }
 
   @override
@@ -195,13 +280,13 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
                 if (roomValue != null && roomValue.isRegistered && roomValue.refundPolicy.leaveAllowed)
                   GlassCircleButton(
                     semanticLabel: 'لغو ثبت‌نام',
-                    icon: const DirectionalIcon(FLucideIcons.logOut, color: KzColors.redLight, size: 18),
+                    icon: const DirectionalIcon(KzIcons.logOut, color: KzColors.redLight, size: 18),
                     onPressed: _busy ? null : () => _leaveRoom(roomValue),
                   ),
                 const SizedBox(width: 8),
                 GlassCircleButton(
                   semanticLabel: 'به‌روزرسانی',
-                  icon: const Icon(FLucideIcons.refreshCw, size: 18),
+                  icon: const Icon(KzIcons.refreshCw, size: 18),
                   onPressed: _reload,
                 ),
               ],
@@ -223,8 +308,16 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
                           child: _MyStatus(
                             room: room,
                             busy: _busy,
-                            onInvite: room.isTeamFormat ? () => _inviteMember(room) : null,
+                            onInvite: room.isTeamFormat && room.isOpen
+                                ? () => _inviteToMySlot(room, slots.value)
+                                : null,
                           ),
+                        ),
+                      if (room.isRegistered && room.isTeamFormat)
+                        SliverToBoxAdapter(child: SentInvitationsList(roomId: room.id)),
+                      if (room.isOpen && !room.isRegistered)
+                        SliverToBoxAdapter(
+                          child: _JoinBar(room: room, busy: _busy, onRandom: () => _randomSeat(room)),
                         ),
                       AsyncSliverBody<RoomSlots>(
                         value: slots,
@@ -232,7 +325,7 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
                         data: (s) => [
                           if (s.slots.isEmpty)
                             const SliverToBoxAdapter(
-                              child: EmptyView(title: 'جایگاهی تعریف نشده است', icon: FLucideIcons.layoutGrid),
+                              child: EmptyView(title: 'جایگاهی تعریف نشده است', icon: KzIcons.layoutGrid),
                             )
                           else if (s.slots.length == 2 && room.isTeamFormat)
                             SliverToBoxAdapter(
@@ -241,6 +334,8 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
                                 slots: s,
                                 myId: myId,
                                 onSeat: (slot, seat) => _onSeat(room, s, slot, seat),
+                                onSitAsTeam: (slot) =>
+                                    _canSitAsTeam(room, s, slot, myId) ? () => _sitAsTeam(room, s, slot) : null,
                               ),
                             )
                           else
@@ -260,9 +355,8 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
                                   myId: myId,
                                   locked: s.movementLocked,
                                   onSeat: (seat) => _onSeat(room, s, s.slots[i], seat),
-                                  onRegisterTeam:
-                                      room.isTeamFormat && room.isOpen && !room.isRegistered && s.slots[i].isEmpty
-                                      ? () => _registerTeam(room, s.slots[i])
+                                  onSitAsTeam: _canSitAsTeam(room, s, s.slots[i], myId)
+                                      ? () => _sitAsTeam(room, s, s.slots[i])
                                       : null,
                                 ),
                               ),
@@ -349,7 +443,7 @@ class _MyStatus extends StatelessWidget {
             const SizedBox(height: 8),
             Row(
               children: [
-                const Icon(FLucideIcons.users, size: 16, color: KzColors.textMuted),
+                const Icon(KzIcons.users, size: 16, color: KzColors.textMuted),
                 const SizedBox(width: 8),
                 Text('جایگاه', style: KzText.small),
                 const Spacer(),
@@ -362,7 +456,7 @@ class _MyStatus extends StatelessWidget {
             const SizedBox(height: 6),
             Row(
               children: [
-                const Icon(FLucideIcons.wallet, size: 16, color: KzColors.textMuted),
+                const Icon(KzIcons.wallet, size: 16, color: KzColors.textMuted),
                 const SizedBox(width: 8),
                 Text('پرداخت', style: KzText.small),
                 const Spacer(),
@@ -375,8 +469,8 @@ class _MyStatus extends StatelessWidget {
             if (onInvite != null) ...[
               const SizedBox(height: 12),
               KzButton(
-                label: 'دعوت هم‌تیمی به این روم',
-                icon: FLucideIcons.userPlus,
+                label: 'دعوت هم‌تیمی کنار خودم',
+                icon: KzIcons.userPlus,
                 size: KzButtonSize.small,
                 loading: busy,
                 onPressed: onInvite,
@@ -396,7 +490,7 @@ class _SlotCard extends StatelessWidget {
     required this.myId,
     required this.locked,
     required this.onSeat,
-    this.onRegisterTeam,
+    this.onSitAsTeam,
   });
 
   final Room room;
@@ -404,7 +498,7 @@ class _SlotCard extends StatelessWidget {
   final String? myId;
   final bool locked;
   final ValueChanged<Seat> onSeat;
-  final VoidCallback? onRegisterTeam;
+  final VoidCallback? onSitAsTeam;
 
   @override
   Widget build(BuildContext context) {
@@ -446,19 +540,20 @@ class _SlotCard extends StatelessWidget {
                   child: _SeatView(
                     seat: seat,
                     isMe: seat.player?.id == myId,
-                    tappable: !seat.occupied && !locked,
+                    reserved: reservedSeats(slot).contains(seat.seatNumber),
+                    tappable: !seat.occupied && !locked && !reservedSeats(slot).contains(seat.seatNumber),
                     onTap: () => onSeat(seat),
                   ),
                 ),
             ],
           ),
           const Spacer(),
-          if (onRegisterTeam != null)
-            KzButton(label: 'ثبت‌نام تیم', size: KzButtonSize.small, onPressed: onRegisterTeam)
+          if (onSitAsTeam != null)
+            KzButton(label: 'نشستن تیمی', icon: KzIcons.teamUp, size: KzButtonSize.small, onPressed: onSitAsTeam)
           else if (room.isTeamFormat)
             Center(
               child: Text(
-                slot.isFull ? 'تیم کامل' : '${Fa.digits(slot.seats.length - slot.occupiedCount)} جای خالی',
+                slot.isFull ? 'تیم کامل' : '${Fa.digits(slot.freeCount)} جای خالی',
                 style: KzText.caption.copyWith(
                   color: slot.isFull ? KzColors.mint : KzColors.textMuted,
                   fontWeight: FontWeight.w600,
@@ -477,11 +572,13 @@ class _SeatView extends StatelessWidget {
     required this.isMe,
     required this.tappable,
     required this.onTap,
+    this.reserved = false,
     this.size = 38,
   });
 
   final Seat seat;
   final bool isMe;
+  final bool reserved;
   final bool tappable;
   final VoidCallback onTap;
   final double size;
@@ -507,6 +604,28 @@ class _SeatView extends StatelessWidget {
         ),
       );
     }
+    if (reserved) {
+      return Semantics(
+        label: 'صندلی رزروشده برای دعوت ${seat.seatNumber}',
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: size,
+              height: size,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(size / 3),
+                border: Border.all(color: const Color(0x80FFB020)),
+                color: const Color(0x1AFFB020),
+              ),
+              child: Icon(KzIcons.hourglass, size: size * 0.42, color: KzColors.amber),
+            ),
+            const SizedBox(height: 4),
+            Text('رزرو', style: KzText.caption.copyWith(fontSize: 9.5, color: KzColors.amber)),
+          ],
+        ),
+      );
+    }
     return Semantics(
       button: tappable,
       label: 'صندلی خالی ${seat.seatNumber}',
@@ -523,7 +642,7 @@ class _SeatView extends StatelessWidget {
                 border: Border.all(color: KzColors.edge),
                 color: const Color(0x0DFFFFFF),
               ),
-              child: Icon(FLucideIcons.plus, size: 16, color: tappable ? KzColors.text : KzColors.textFaint),
+              child: Icon(KzIcons.plus, size: size * 0.42, color: tappable ? KzColors.text : KzColors.textFaint),
             ),
             const SizedBox(height: 4),
             Text('خالی', style: KzText.caption.copyWith(fontSize: 9.5)),
@@ -535,12 +654,19 @@ class _SeatView extends StatelessWidget {
 }
 
 class _VersusLayout extends StatelessWidget {
-  const _VersusLayout({required this.room, required this.slots, required this.myId, required this.onSeat});
+  const _VersusLayout({
+    required this.room,
+    required this.slots,
+    required this.myId,
+    required this.onSeat,
+    required this.onSitAsTeam,
+  });
 
   final Room room;
   final RoomSlots slots;
   final String? myId;
   final void Function(Slot slot, Seat seat) onSeat;
+  final VoidCallback? Function(Slot slot) onSitAsTeam;
 
   @override
   Widget build(BuildContext context) {
@@ -565,12 +691,23 @@ class _VersusLayout extends StatelessWidget {
                     seat: seat,
                     size: 60,
                     isMe: seat.player?.id == myId,
-                    tappable: !seat.occupied && !slots.movementLocked,
+                    reserved: reservedSeats(slot).contains(seat.seatNumber),
+                    tappable: !seat.occupied && !slots.movementLocked && !reservedSeats(slot).contains(seat.seatNumber),
                     onTap: () => onSeat(slot, seat),
                   ),
                 ),
             ],
           ),
+          if (onSitAsTeam(slot) != null) ...[
+            const SizedBox(height: 14),
+            KzButton(
+              label: 'نشستن تیمی',
+              icon: KzIcons.teamUp,
+              size: KzButtonSize.small,
+              variant: KzButtonVariant.glass,
+              onPressed: onSitAsTeam(slot),
+            ),
+          ],
         ],
       ),
     );
@@ -627,6 +764,7 @@ class _Legend extends StatelessWidget {
           item(KzColors.mint, 'ثبت‌نام‌شده'),
           item(KzColors.blueSky, 'جایگاه من'),
           item(KzColors.textMuted, 'خالی'),
+          item(KzColors.amber, 'رزرو برای دعوت'),
         ],
       ),
     );
@@ -655,7 +793,7 @@ class _TeamPicker extends StatelessWidget {
               onTap: () => Navigator.of(context).pop(team),
               child: Row(
                 children: [
-                  const Icon(FLucideIcons.users, color: KzColors.blueSky),
+                  const Icon(KzIcons.users, color: KzColors.blueSky),
                   const SizedBox(width: 10),
                   Expanded(child: Text(team.name, style: KzText.bodyStrong)),
                   Text('${Fa.digits(team.membersCount)} از ${Fa.digits(team.size)}', style: KzText.small),
@@ -668,39 +806,279 @@ class _TeamPicker extends StatelessWidget {
   }
 }
 
-class _MemberPicker extends StatelessWidget {
-  const _MemberPicker({required this.teams, required this.myId});
+Set<int> reservedSeats(Slot slot) {
+  if (slot.pendingInvitations <= 0) return const {};
+  final free = slot.seats.where((s) => !s.occupied).map((s) => s.seatNumber).toList();
+  return free.reversed.take(slot.pendingInvitations).toSet();
+}
 
-  final List<Team> teams;
-  final String? myId;
+class _JoinBar extends StatelessWidget {
+  const _JoinBar({required this.room, required this.busy, required this.onRandom});
+
+  final Room room;
+  final bool busy;
+  final VoidCallback onRandom;
 
   @override
   Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+      child: GlassCard(
+        tint: GlassTint.blue,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Icon(KzIcons.seat, size: 18, color: KzColors.blueSky),
+                const SizedBox(width: 8),
+                Expanded(child: Text('صندلی‌ات را انتخاب کن', style: KzText.bodyStrong)),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              room.isTeamFormat
+                  ? 'روی هر صندلی خالی بزن تا همان‌جا بنشینی، یا با «نشستن تیمی» کنار یک هم‌تیمی جا بگیر.'
+                  : 'روی هر صندلی خالی بزن تا همان‌جا بنشینی.',
+              style: KzText.small,
+            ),
+            const SizedBox(height: 12),
+            KzButton(
+              label: 'نشستن تصادفی',
+              icon: KzIcons.shuffle,
+              size: KzButtonSize.small,
+              variant: KzButtonVariant.glass,
+              loading: busy,
+              onPressed: onRandom,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class SentInvitationsList extends ConsumerWidget {
+  const SentInvitationsList({super.key, required this.roomId});
+
+  final String roomId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final items = ref.watch(roomSentInvitationsProvider(roomId)).value ?? const <RoomInvitation>[];
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+      child: GlassCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('دعوت‌های من', style: KzText.bodyStrong),
+            const SizedBox(height: 8),
+            for (final inv in items.take(6))
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Row(
+                  children: [
+                    KzAvatar(avatarKey: inv.invitee?.avatar ?? '', size: 32, ring: false),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            inv.invitee?.displayName ?? '',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: KzText.body.copyWith(fontWeight: FontWeight.w600),
+                          ),
+                          if (inv.slotNumber != null) Text('تیم ${Fa.digits(inv.slotNumber!)}', style: KzText.caption),
+                        ],
+                      ),
+                    ),
+                    StatusPill(label: sentInvitationLabel(inv.status), color: sentInvitationColor(inv.status)),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+String sentInvitationLabel(String status) => switch (status) {
+  'pending' => 'در انتظار تأیید',
+  'accepted' => 'کنار شما نشست',
+  'rejected' => 'رد کرد',
+  'failed' => 'ناموفق',
+  'expired' => 'منقضی',
+  _ => status,
+};
+
+Color sentInvitationColor(String status) => switch (status) {
+  'pending' => KzColors.amber,
+  'accepted' => KzColors.greenLight,
+  'rejected' || 'failed' => KzColors.redLight,
+  _ => KzColors.textMuted,
+};
+
+class SitAsTeamChoice {
+  const SitAsTeamChoice.invite(UserSummary this.invitee, {this.teamId}) : wholeTeam = false;
+  const SitAsTeamChoice.wholeTeam() : invitee = null, teamId = null, wholeTeam = true;
+
+  final UserSummary? invitee;
+  final String? teamId;
+  final bool wholeTeam;
+}
+
+final _uuid = RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$');
+
+class SitAsTeamSheet extends ConsumerStatefulWidget {
+  const SitAsTeamSheet({
+    super.key,
+    required this.slotNumber,
+    required this.openSeats,
+    required this.myId,
+    this.canRegisterWholeTeam = false,
+  });
+
+  final int slotNumber;
+  final int openSeats;
+  final String? myId;
+  final bool canRegisterWholeTeam;
+
+  @override
+  ConsumerState<SitAsTeamSheet> createState() => _SitAsTeamSheetState();
+}
+
+class _SitAsTeamSheetState extends ConsumerState<SitAsTeamSheet> {
+  final _playerId = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _playerId.dispose();
+    super.dispose();
+  }
+
+  void _submitId() {
+    final id = _playerId.text.trim();
+    if (!_uuid.hasMatch(id)) {
+      setState(() => _error = 'شناسهٔ بازیکن معتبر نیست. آن را از پروفایل بازیکن کپی کنید.');
+      return;
+    }
+    if (id == widget.myId) {
+      setState(() => _error = 'نمی‌توانید خودتان را دعوت کنید.');
+      return;
+    }
+    Navigator.of(context).pop(SitAsTeamChoice.invite(UserSummary(id: id, displayName: 'بازیکن', avatar: '')));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final teams = ref.watch(myTeamsProvider);
+    final seen = <String>{};
+    final members = <(Team, TeamMember)>[
+      for (final team in teams.value ?? const <Team>[])
+        for (final m in team.members)
+          if (m.id != widget.myId && seen.add(m.id)) (team, m),
+    ];
+    final leaderTeams = (teams.value ?? const <Team>[]).where((t) => t.isLeader).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('دعوت هم‌تیمی', style: KzText.headline),
-        const SizedBox(height: 12),
-        for (final team in teams) ...[
-          Text(team.name, style: KzText.label),
-          const SizedBox(height: 6),
-          for (final member in team.members.where((m) => m.id != myId))
+        Text('نشستن تیمی · تیم ${Fa.digits(widget.slotNumber)}', style: KzText.headline),
+        const SizedBox(height: 6),
+        Text(
+          'شما همین حالا می‌نشینید و یک صندلی برای هم‌تیمی‌تان رزرو می‌شود. او پس از تأیید دعوت کنارتان قرار می‌گیرد.',
+          style: KzText.small,
+        ),
+        const SizedBox(height: 6),
+        Text(
+          '${Fa.digits(widget.openSeats)} صندلی آزاد در این تیم',
+          style: KzText.caption.copyWith(color: KzColors.mint),
+        ),
+        const SizedBox(height: 14),
+        Text('هم‌تیمی‌های من', style: KzText.label),
+        const SizedBox(height: 8),
+        if (teams.isLoading)
+          const Padding(
+            padding: EdgeInsets.all(12),
+            child: Center(child: FCircularProgress()),
+          )
+        else if (members.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text('هنوز عضو تیمی نیستید؛ می‌توانید با شناسهٔ بازیکن دعوت کنید.', style: KzText.small),
+          )
+        else
+          for (final (team, member) in members)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: GlassCard(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                onTap: () => Navigator.of(context).pop((team, member)),
+                onTap: () => Navigator.of(context).pop(
+                  SitAsTeamChoice.invite(
+                    UserSummary(id: member.id, displayName: member.displayName, avatar: member.avatar),
+                    teamId: team.id,
+                  ),
+                ),
                 child: Row(
                   children: [
                     KzAvatar(avatarKey: member.avatar, size: 36),
                     const SizedBox(width: 10),
-                    Expanded(child: Text(member.displayName, style: KzText.bodyStrong)),
-                    const Icon(FLucideIcons.send, size: 18, color: KzColors.link),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(member.displayName, style: KzText.bodyStrong),
+                          Text(team.name, style: KzText.caption),
+                        ],
+                      ),
+                    ),
+                    const Icon(KzIcons.send, size: 18, color: KzColors.link),
                   ],
                 ),
               ),
             ),
-          const SizedBox(height: 8),
+        const SizedBox(height: 8),
+        Text('یا با شناسهٔ بازیکن', style: KzText.label),
+        const SizedBox(height: 8),
+        KzTextField(
+          controller: _playerId,
+          hint: 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
+          errorText: _error,
+          ltr: true,
+          textInputAction: TextInputAction.send,
+          onChanged: (_) {
+            if (_error != null) setState(() => _error = null);
+          },
+          onSubmitted: (_) => _submitId(),
+          suffix: IconButton(
+            tooltip: 'چسباندن',
+            icon: const Icon(KzIcons.copy, size: 18, color: KzColors.textMuted),
+            onPressed: () async {
+              final data = await Clipboard.getData(Clipboard.kTextPlain);
+              final text = data?.text?.trim();
+              if (text != null && text.isNotEmpty) {
+                _playerId.text = text;
+                _submitId();
+              }
+            },
+          ),
+        ),
+        const SizedBox(height: 10),
+        KzButton(label: 'دعوت این بازیکن', icon: KzIcons.userPlus, size: KzButtonSize.small, onPressed: _submitId),
+        if (widget.canRegisterWholeTeam && leaderTeams.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          KzButton(
+            label: 'ثبت‌نام کل تیم در این جایگاه',
+            icon: KzIcons.users,
+            size: KzButtonSize.small,
+            variant: KzButtonVariant.glass,
+            onPressed: () => Navigator.of(context).pop(const SitAsTeamChoice.wholeTeam()),
+          ),
         ],
       ],
     );

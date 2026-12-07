@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -21,6 +20,7 @@ import '../../ui/widgets/states.dart';
 import '../notifications/unread_provider.dart';
 import '../profile/profile_providers.dart';
 import 'brand_bar.dart';
+import '../../ui/icons.dart';
 
 final homeProvider = FutureProvider.autoDispose<HomeData>((ref) async {
   final data = await ref.watch(roomsRepositoryProvider).home();
@@ -78,7 +78,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           child: GlassCard(
                             child: Row(
                               children: [
-                                const Icon(FLucideIcons.swords, color: KzColors.textMuted),
+                                const Icon(KzIcons.swords, color: KzColors.textMuted),
                                 const SizedBox(width: 12),
                                 Expanded(child: Text('هنوز در رومی ثبت‌نام نکرده‌اید.', style: KzText.bodyRegular)),
                                 KzTextLinkButton(label: 'روم‌ها', onTap: () => context.go('/rooms')),
@@ -98,7 +98,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     dotColor: KzColors.gold,
                     trailing: GestureDetector(
                       onTap: () => context.go('/rooms'),
-                      child: const DirectionalIcon(FLucideIcons.chevronRight, size: 20, color: KzColors.textMuted),
+                      child: const DirectionalIcon(KzIcons.chevronRight, size: 20, color: KzColors.textMuted),
                     ),
                   ),
                 ),
@@ -123,7 +123,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         return const EmptyView(
                           title: 'رومی برای نمایش نیست',
                           message: 'روم‌های جدید به‌زودی منتشر می‌شوند.',
-                          icon: FLucideIcons.swords,
+                          icon: KzIcons.swords,
                         );
                       }
                       return _RoomStrip(rooms: rooms);
@@ -196,7 +196,7 @@ class _ProfilePanel extends ConsumerWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(FLucideIcons.copy, size: 12, color: KzColors.textMuted),
+                              const Icon(KzIcons.copy, size: 12, color: KzColors.textMuted),
                               const SizedBox(width: 4),
                               Flexible(
                                 child: Text(
@@ -273,7 +273,7 @@ class _BalancePill extends StatelessWidget {
             width: 26,
             height: 26,
             decoration: const BoxDecoration(shape: BoxShape.circle, gradient: KzColors.goldGradient),
-            child: const Icon(FLucideIcons.dollarSign, size: 15, color: Color(0xFF5A3A00)),
+            child: const Icon(KzIcons.dollarSign, size: 15, color: Color(0xFF5A3A00)),
           ),
           const SizedBox(width: 6),
           Text(Fa.number(amount), style: KzText.body.copyWith(fontWeight: FontWeight.w800)),
@@ -287,7 +287,7 @@ class _BalancePill extends StatelessWidget {
                 width: 26,
                 height: 26,
                 decoration: const BoxDecoration(shape: BoxShape.circle, gradient: KzColors.blueGradient),
-                child: const Icon(FLucideIcons.plus, size: 16, color: Colors.white),
+                child: const Icon(KzIcons.plus, size: 16, color: Colors.white),
               ),
             ),
           ),
@@ -384,7 +384,7 @@ class _Announcements extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(FLucideIcons.megaphone, color: KzColors.gold, size: 20),
+                    const Icon(KzIcons.megaphone, color: KzColors.gold, size: 20),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
@@ -451,7 +451,7 @@ class _DepositStrip extends StatelessWidget {
                   width: 40,
                   height: 40,
                   decoration: const BoxDecoration(shape: BoxShape.circle, gradient: KzColors.goldGradient),
-                  child: const Icon(FLucideIcons.coins, color: Color(0xFF5A3A00), size: 20),
+                  child: const Icon(KzIcons.coins, color: Color(0xFF5A3A00), size: 20),
                 ),
                 const SizedBox(width: 10),
                 Column(
