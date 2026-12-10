@@ -76,7 +76,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   Future<void> _verify() async {
     final code = _controller.text;
     if (code.length != AuthValidators.otpLength) {
-      setState(() => _error = 'کد ۵ رقمی را کامل وارد کنید.');
+      setState(() => _error = 'کد ۶ رقمی را کامل وارد کنید.');
       return;
     }
     if (_busy) return;
@@ -108,7 +108,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     final code = extractOtp(data?.text);
     if (!mounted) return;
     if (code == null) {
-      context.showInfo('کد ۵ رقمی در حافظهٔ کپی پیدا نشد.');
+      context.showInfo('کد ۶ رقمی در حافظهٔ کپی پیدا نشد.');
       return;
     }
     _controller.value = TextEditingValue(
@@ -228,25 +228,30 @@ class OtpInput extends StatelessWidget {
           IgnorePointer(
             child: Directionality(
               textDirection: TextDirection.ltr,
-              child: ListenableBuilder(
-                listenable: Listenable.merge([controller, focusNode]),
-                builder: (context, _) {
-                  final text = controller.text;
-                  return FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        for (var i = 0; i < length; i++)
-                          _OtpBox(
-                            char: i < text.length ? Fa.digits(text[i]) : '',
-                            active: focusNode.hasFocus && i == text.length.clamp(0, length - 1),
-                            error: hasError,
-                          ),
-                      ],
-                    ),
-                  );
-                },
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.center,
+                  child: ListenableBuilder(
+                    listenable: Listenable.merge([controller, focusNode]),
+                    builder: (context, _) {
+                      final text = controller.text;
+                      return Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (var i = 0; i < length; i++) ...[
+                            if (i > 0) const SizedBox(width: 10),
+                            _OtpBox(
+                              char: i < text.length ? Fa.digits(text[i]) : '',
+                              active: focusNode.hasFocus && i == text.length.clamp(0, length - 1),
+                              error: hasError,
+                            ),
+                          ],
+                        ],
+                      );
+                    },
+                  ),
+                ),
               ),
             ),
           ),
@@ -282,7 +287,6 @@ class OtpPasteFormatter extends TextInputFormatter {
 
 class _OtpBox extends StatelessWidget {
   const _OtpBox({required this.char, required this.active, required this.error});
-
   final String char;
   final bool active;
   final bool error;

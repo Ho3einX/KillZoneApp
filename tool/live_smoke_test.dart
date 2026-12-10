@@ -52,7 +52,7 @@ Future<String> _readOtp(String email, DateTime after) async {
       if (file.lastModifiedSync().isBefore(after)) break;
       final raw = file.readAsStringSync();
       if (!raw.contains('<$email>')) continue;
-      final code = RegExp(r'\b(\d{5})\b').firstMatch(_decodeBody(raw))?.group(1);
+      final code = RegExp(r'\b(\d{6})\b').firstMatch(_decodeBody(raw))?.group(1);
       if (code != null) return code;
     }
     await Future<void>.delayed(const Duration(milliseconds: 250));

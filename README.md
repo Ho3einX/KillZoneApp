@@ -1,6 +1,6 @@
 # KILLZONE — Player App
 
-KILLZONE is the Android player app for the KILLZONE Call of Duty: Mobile room and tournament platform. Players sign in with any email address and an emailed five-digit one-time code, browse rooms, pick a seat in the lobby, sit with a teammate through seat invitations or register a whole team, follow results and rankings, manage their wallet (deposits, withdrawals, bank card), manage teams and room invitations, and talk to support through tickets.
+KILLZONE is the Android player app for the KILLZONE Call of Duty: Mobile room and tournament platform. Players sign in with any email address and an emailed six-digit one-time code, browse rooms, pick a seat in the lobby, sit with a teammate through seat invitations or register a whole team, follow results and rankings, manage their wallet (deposits, withdrawals, bank card), manage teams and room invitations, and talk to support through tickets.
 
 The whole interface is Persian and right-to-left. Every screen is backed by the real KILLZONE API v1; the app ships no mock data and no frontend-only features.
 
@@ -27,7 +27,7 @@ The whole interface is Persian and right-to-left. Every screen is backed by the 
 
 Version `1.0.0+1`, tag `v1.0.0`. Signed release APKs per ABI (`arm64-v8a`, `armeabi-v7a`, `x86_64`) are attached to the GitHub release **Release v1**.
 
-- Sign-in with any valid email address and a five-digit emailed code, with one-tap paste of the code.
+- Sign-in with any valid email address and a six-digit emailed code, with one-tap paste of the code.
 - Lobby seat picker: tap a free seat to register (or move), random seating when no seat is chosen, live seat counts per team slot.
 - Lobby redesigned from the Figma Room and Room Multi frames: a player header with the framed avatar, name, copyable UID and the room tagline with its capacity bar; Battle Royale rooms show `TM | n` slot cards with plain square avatars, corner-bracket empty seats, the rank frame only on your own seat and a slightly lighter fill on your own team's card; multiplayer rooms show each slot as a blue or red team panel, five-player teams seated three over two as in the Figma Teammates frame, with the angular VS divider when two teams face each other.
 - Sit as a team (multiplayer rooms): invite one player, a team member or anyone else, to the free seat next to you; the invitee accepts or rejects from the invitation inbox, which shows who invited them.
@@ -38,7 +38,7 @@ Version `1.0.0+1`, tag `v1.0.0`. Signed release APKs per ABI (`arm64-v8a`, `arme
 
 ## Backend requirement
 
-This release needs the KILLZONE backend at commit `3145b30` or later: five-digit email OTP, sign-in and sign-up with any valid email address, and the sit-as-a-team invitation changes (inviter and invitee on invitations, sent invitations per room, pending invitations per slot). Older backends send six-digit codes and accept only Gmail addresses, and the seat invitation flow will fail against them. Five-player multiplayer teams (5v5) need a backend that accepts `team_format` `five` (slot size 5); the app lays out whatever `slot_size` the room reports.
+This release needs a KILLZONE backend that issues and verifies six-digit email OTPs, supports sign-in and sign-up with any valid email address, and includes the sit-as-a-team invitation changes (inviter and invitee on invitations, sent invitations per room, pending invitations per slot). Backends with a different OTP length, Gmail-only email validation, or without the invitation changes are incompatible. Five-player multiplayer teams (5v5) need a backend that accepts `team_format` `five` (slot size 5); the app lays out whatever `slot_size` the room reports.
 
 ## Screenshots
 
@@ -177,12 +177,12 @@ KZ_API_BASE_URL=http://127.0.0.1:8080/api/v1 KZ_MAIL_DIR=/path/to/mail-catcher \
   flutter test tool/live_smoke_test.dart
 ```
 
-It requests an OTP, reads the five-digit code from the mail catcher's `.eml` files, verifies it (and completes registration for the new address), fetches the profile, rotates the refresh token, lists rooms, reads the wallet balance, lists notifications, lists and creates a ticket, and lists teams, then prints PASS or FAIL per call.
+It requests an OTP, reads the six-digit code from the mail catcher's `.eml` files, verifies it (and completes registration for the new address), fetches the profile, rotates the refresh token, lists rooms, reads the wallet balance, lists notifications, lists and creates a ticket, and lists teams, then prints PASS or FAIL per call.
 
 ## Sign-in flow
 
-1. Login: the player enters any valid email address. `POST /auth/otp/request` sends a five-digit code; the resend timer follows the server's cooldown.
-2. OTP: five boxes, filled by typing or by the paste button, which takes the code from the clipboard. The code is submitted as soon as all five digits are in. The code is valid for five minutes with at most five attempts.
+1. Login: the player enters any valid email address. `POST /auth/otp/request` sends a six-digit code; the resend timer follows the server's cooldown.
+2. OTP: six responsive, centered boxes, filled by typing or by the paste button, which takes the code from the clipboard. The code is submitted as soon as all six digits are in. The code is valid for five minutes with at most five attempts.
 3. `POST /auth/otp/verify` either signs an existing player in or returns a registration token. New players then complete their profile step by step (display name, CODM UID and username, phone) through `POST /auth/register`.
 
 ## Seating and team invitations

@@ -104,7 +104,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         ),
         const SizedBox(height: 14),
         Text(
-          'کد ۵ رقمی ورود به این ایمیل ارسال می‌شود. اگر حساب ندارید، پس از تأیید کد پروفایل خود را کامل می‌کنید.',
+          'کد ۶ رقمی ورود به این ایمیل ارسال می‌شود. اگر حساب ندارید، پس از تأیید کد پروفایل خود را کامل می‌کنید.',
           style: KzText.small,
         ),
       ],
