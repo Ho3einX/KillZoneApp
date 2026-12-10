@@ -95,3 +95,96 @@ abstract final class KzIcons {
   static const IconData mail = CupertinoIcons.envelope;
   static const IconData chevronLeft = CupertinoIcons.chevron_left;
 }
+
+/// Team format of a room as the API's `team_format` reports it.
+enum KzTeamFormat {
+  solo(1),
+  duo(2),
+  squad(4);
+
+  const KzTeamFormat(this.headcount);
+
+  /// Players drawn in the format's icon.
+  final int headcount;
+
+  /// Maps `team_format` (`solo` / `duo` / `squad`) to a format, or null when unknown.
+  static KzTeamFormat? parse(String? value) => switch (value?.trim().toLowerCase()) {
+    'solo' => KzTeamFormat.solo,
+    'duo' => KzTeamFormat.duo,
+    'squad' => KzTeamFormat.squad,
+    _ => null,
+  };
+}
+
+/// Vector room-type glyph: one person (solo), two people (duo) or four people (squad).
+class KzTeamFormatIcon extends StatelessWidget {
+  const KzTeamFormatIcon({super.key, required this.format, this.size = 16, this.color = const Color(0xFFF5F5F5)});
+
+  final KzTeamFormat format;
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox.square(
+      dimension: size,
+      child: CustomPaint(painter: _TeamFormatPainter(format, color)),
+    );
+  }
+}
+
+class _TeamFormatPainter extends CustomPainter {
+  _TeamFormatPainter(this.format, this.color);
+
+  final KzTeamFormat format;
+  final Color color;
+
+  // Figures are laid out on a 24x24 grid: (centre x, baseline y, scale, opacity).
+  static const _layouts = {
+    KzTeamFormat.solo: [(12.0, 21.5, 1.35, 1.0)],
+    KzTeamFormat.duo: [(7.6, 20.5, 1.0, 1.0), (16.4, 20.5, 1.0, 1.0)],
+    KzTeamFormat.squad: [
+      (5.2, 15.5, 0.78, 0.6),
+      (18.8, 15.5, 0.78, 0.6),
+      (8.6, 22.0, 0.92, 1.0),
+      (15.4, 22.0, 0.92, 1.0),
+    ],
+  };
+
+  static Path _figure(double cx, double base, double s) {
+    final head = Rect.fromCircle(center: Offset(cx, base - 10.2 * s), radius: 3.3 * s);
+    final body = RRect.fromRectAndCorners(
+      Rect.fromLTRB(cx - 5.4 * s, base - 5.9 * s, cx + 5.4 * s, base),
+      topLeft: Radius.circular(5.0 * s),
+      topRight: Radius.circular(5.0 * s),
+      bottomLeft: Radius.circular(1.2 * s),
+      bottomRight: Radius.circular(1.2 * s),
+    );
+    return Path()
+      ..addOval(head)
+      ..addRRect(body);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final k = size.shortestSide / 24;
+    canvas.save();
+    canvas.scale(k);
+    canvas.saveLayer(const Rect.fromLTWH(0, 0, 24, 24), Paint());
+    final cut = Paint()
+      ..blendMode = BlendMode.clear
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6;
+    for (final (cx, base, s, opacity) in _layouts[format]!) {
+      final path = _figure(cx, base, s);
+      // Knock a thin gap around each figure so overlapping people stay legible.
+      canvas.drawPath(path, cut);
+      canvas.drawPath(path, Paint()..color = color.withValues(alpha: color.a * opacity));
+    }
+    canvas.restore();
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_TeamFormatPainter old) => old.format != format || old.color != color;
+}
