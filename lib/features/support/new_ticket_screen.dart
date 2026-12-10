@@ -186,8 +186,12 @@ class _NewTicketScreenState extends ConsumerState<NewTicketScreen> with TicketAt
                               spacing: 8,
                               runSpacing: 8,
                               children: [
-                                for (final a in attachments)
-                                  AttachmentChip(item: a, onRemove: _busy ? null : () => removeAttachment(a)),
+                                for (var i = 0; i < attachments.length; i++)
+                                  AttachmentChip(
+                                    item: attachments[i],
+                                    onRemove: _busy ? null : () => removeAttachment(attachments[i]),
+                                    onOpen: () => openAttachment(i),
+                                  ),
                               ],
                             ),
                           ],

@@ -10,10 +10,15 @@ import '../../core/network/api_exception.dart';
 import '../../data/models/misc.dart';
 import '../../data/repositories/uploads_repository.dart';
 import '../../ui/theme.dart';
+import '../../ui/widgets/image_viewer.dart';
+import '../../ui/widgets/media.dart';
 import '../../ui/widgets/feedback.dart';
 import '../../ui/icons.dart';
 
 const maxTicketAttachments = 5;
+
+/// Hero tag of the [index]th attachment of ticket message [messageId].
+String ticketImageHeroTag(int messageId, int index) => 'ticket-image-$messageId-$index';
 
 class PendingAttachment {
   const PendingAttachment({required this.file, required this.name});
@@ -45,19 +50,33 @@ mixin TicketAttachmentPicker<T extends ConsumerStatefulWidget> on ConsumerState<
   void removeAttachment(PendingAttachment item) => setState(() => attachments.remove(item));
 
   List<String> get attachmentIds => [for (final a in attachments) a.file.id];
+
+  /// Opens the picked (already uploaded) pictures full screen at [index].
+  void openAttachment(int index) {
+    final token = ref.read(accessTokenProvider).value;
+    showKzImageViewer(
+      context,
+      images: [for (final a in attachments) KzViewerImage(image: privateFileImageProvider(a.file.id, token))],
+      initialIndex: index,
+    );
+  }
 }
 
-class AttachmentChip extends StatelessWidget {
-  const AttachmentChip({super.key, required this.item, required this.onRemove});
+class AttachmentChip extends ConsumerWidget {
+  const AttachmentChip({super.key, required this.item, required this.onRemove, this.onOpen});
 
   final PendingAttachment item;
   final VoidCallback? onRemove;
 
+  /// Opens the picture full screen; the thumbnail and name are the target.
+  final VoidCallback? onOpen;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final token = ref.watch(accessTokenProvider).value;
     return Container(
       height: 34,
-      padding: const EdgeInsetsDirectional.only(start: 12, end: 4),
+      padding: const EdgeInsetsDirectional.only(start: 4, end: 4),
       decoration: BoxDecoration(
         gradient: KzColors.glassButtonGradient,
         borderRadius: BorderRadius.circular(KzRadius.chip),
@@ -66,20 +85,34 @@ class AttachmentChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(KzIcons.paperclip, size: 14, color: KzColors.link),
-          const SizedBox(width: 6),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 140),
-            child: Text(
-              item.name,
-              style: KzText.small.copyWith(color: KzColors.text),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textDirection: TextDirection.ltr,
+          Semantics(
+            button: onOpen != null,
+            label: 'نمایش تصویر',
+            child: GestureDetector(
+              key: ValueKey('attachment-open-${item.file.id}'),
+              behavior: HitTestBehavior.opaque,
+              onTap: onOpen,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  PrivateFileImage(fileId: item.file.id, token: token, size: 26, radius: 8),
+                  const SizedBox(width: 6),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 140),
+                    child: Text(
+                      item.name,
+                      style: KzText.small.copyWith(color: KzColors.text),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textDirection: TextDirection.ltr,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Text('${Fa.number((item.file.sizeBytes / 1024).ceil())} کیلوبایت', style: KzText.caption),
+                ],
+              ),
             ),
           ),
-          const SizedBox(width: 4),
-          Text('${Fa.number((item.file.sizeBytes / 1024).ceil())} کیلوبایت', style: KzText.caption),
           Semantics(
             button: true,
             label: 'حذف پیوست',

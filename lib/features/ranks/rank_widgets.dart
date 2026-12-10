@@ -151,7 +151,9 @@ class CurrentRankHero extends StatelessWidget {
       key: const ValueKey('current-rank-hero'),
       radius: KzRadius.hero,
       strong: true,
-      borderColor: const Color(0x664A86FF),
+      // No outline: the glass, the tier-coloured glow and the radius carry
+      // the card on both the profile and the /ranks ladder.
+      bordered: false,
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       child: Stack(
         clipBehavior: Clip.none,
@@ -516,6 +518,7 @@ class ProfileRankSection extends ConsumerWidget {
       AsyncError(:final error) => GlassCard(
         key: const ValueKey('profile-rank-error'),
         radius: KzRadius.hero,
+        bordered: false,
         padding: EdgeInsets.zero,
         child: ErrorView(
           error: error,
@@ -528,6 +531,7 @@ class ProfileRankSection extends ConsumerWidget {
       _ => const GlassCard(
         key: ValueKey('profile-rank-loading'),
         radius: KzRadius.hero,
+        bordered: false,
         padding: EdgeInsets.zero,
         child: SizedBox(height: 220, child: LoadingView(padding: EdgeInsets.zero)),
       ),

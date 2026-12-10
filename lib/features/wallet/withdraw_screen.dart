@@ -12,6 +12,7 @@ import '../../ui/widgets/buttons.dart';
 import '../../ui/widgets/feedback.dart';
 import '../../ui/widgets/fields.dart';
 import '../../ui/widgets/glass.dart';
+import '../../ui/widgets/kz_coin.dart';
 import '../../ui/widgets/header.dart';
 import '../../ui/widgets/states.dart';
 import 'bank_card_screen.dart';
@@ -148,9 +149,15 @@ class _WithdrawScreenState extends ConsumerState<WithdrawScreen> {
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         Text('قابل برداشت', style: KzText.small),
-                                        Text(
-                                          Fa.toman(b.available),
-                                          style: KzText.headline.copyWith(fontWeight: FontWeight.w800),
+                                        FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          alignment: AlignmentDirectional.centerStart,
+                                          child: KzTomanAmount(
+                                            Fa.number(b.available),
+                                            style: KzText.headline.copyWith(fontWeight: FontWeight.w800),
+                                            coinSize: 26,
+                                            animate: true,
+                                          ),
                                         ),
                                       ],
                                     ),

@@ -221,12 +221,24 @@ class ServerImage extends StatelessWidget {
   }
 }
 
+/// The in-memory image of a private file (receipt, ticket attachment), sent
+/// with the user's token; null when it cannot be loaded here.
+///
+/// Private attachments are kept in memory only: unlike CachedNetworkImage
+/// they are never written to the on-disk cache in plaintext. [NetworkImage]
+/// lives in the in-memory [ImageCache] only.
+ImageProvider? privateFileImageProvider(String fileId, String? token) {
+  if (!AppConfig.isConfigured || token == null) return null;
+  return NetworkImage(AppConfig.fileUrl(fileId), headers: {'Authorization': 'Bearer $token'});
+}
+
 class PrivateFileImage extends StatelessWidget {
-  const PrivateFileImage({super.key, required this.fileId, required this.token, this.size = 72});
+  const PrivateFileImage({super.key, required this.fileId, required this.token, this.size = 72, this.radius = 12});
 
   final String fileId;
   final String? token;
   final double size;
+  final double radius;
 
   @override
   Widget build(BuildContext context) {
@@ -235,23 +247,21 @@ class PrivateFileImage extends StatelessWidget {
       height: size,
       color: const Color(0x14FFFFFF),
       alignment: Alignment.center,
-      child: const Icon(KzIcons.image, color: KzColors.textMuted),
+      child: Icon(KzIcons.image, color: KzColors.textMuted, size: size < 40 ? size * 0.6 : 24),
     );
-    if (!AppConfig.isConfigured || token == null) return placeholder;
+    final image = privateFileImageProvider(fileId, token);
     return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
-      // Private attachments (receipts, ticket files) are kept in memory only:
-      // unlike CachedNetworkImage they are never written to the on-disk cache
-      // in plaintext.
-      child: Image.network(
-        AppConfig.fileUrl(fileId),
-        headers: {'Authorization': 'Bearer $token'},
-        width: size,
-        height: size,
-        fit: BoxFit.cover,
-        frameBuilder: (_, child, frame, wasSync) => wasSync || frame != null ? child : placeholder,
-        errorBuilder: (_, _, _) => placeholder,
-      ),
+      borderRadius: BorderRadius.circular(radius),
+      child: image == null
+          ? placeholder
+          : Image(
+              image: image,
+              width: size,
+              height: size,
+              fit: BoxFit.cover,
+              frameBuilder: (_, child, frame, wasSync) => wasSync || frame != null ? child : placeholder,
+              errorBuilder: (_, _, _) => placeholder,
+            ),
     );
   }
 }

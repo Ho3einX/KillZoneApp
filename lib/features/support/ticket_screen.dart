@@ -13,6 +13,7 @@ import '../../ui/widgets/feedback.dart';
 import '../../ui/widgets/fields.dart';
 import '../../ui/widgets/glass.dart';
 import '../../ui/widgets/header.dart';
+import '../../ui/widgets/image_viewer.dart';
 import '../../ui/widgets/media.dart';
 import '../../ui/widgets/states.dart';
 import 'support_screen.dart';
@@ -172,6 +173,7 @@ class _TicketScreenState extends ConsumerState<TicketScreen> with TicketAttachme
                     attachments: attachments,
                     onAttach: pickAttachment,
                     onRemove: removeAttachment,
+                    onOpen: openAttachment,
                     onSend: _send,
                   )
                 : const _ClosedNotice(),
@@ -197,6 +199,29 @@ class _Conversation extends ConsumerWidget {
   final Future<void> Function() onRefresh;
   final VoidCallback onCancel;
   final VoidCallback onClose;
+
+  /// One bubble per message; tapping any attachment opens the viewer over
+  /// every picture in the ticket, starting at the one tapped.
+  List<Widget> _bubbles(BuildContext context, String? token) {
+    final gallery = <KzViewerImage>[];
+    final bubbles = <Widget>[];
+    for (final m in ticket.messages) {
+      final first = gallery.length;
+      for (var i = 0; i < m.attachments.length; i++) {
+        gallery.add(
+          KzViewerImage(image: privateFileImageProvider(m.attachments[i], token), heroTag: ticketImageHeroTag(m.id, i)),
+        );
+      }
+      bubbles.add(
+        _Bubble(
+          message: m,
+          token: token,
+          onOpenImage: (i) => showKzImageViewer(context, images: gallery, initialIndex: first + i),
+        ),
+      );
+    }
+    return bubbles;
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -231,7 +256,7 @@ class _Conversation extends ConsumerWidget {
           if (ticket.messages.isEmpty)
             const EmptyView(icon: KzIcons.messageSquareText, title: 'پیامی در این تیکت نیست')
           else
-            for (final m in ticket.messages) _Bubble(message: m, token: token),
+            ..._bubbles(context, token),
         ],
       ),
     );
@@ -239,10 +264,11 @@ class _Conversation extends ConsumerWidget {
 }
 
 class _Bubble extends StatelessWidget {
-  const _Bubble({required this.message, required this.token});
+  const _Bubble({required this.message, required this.token, required this.onOpenImage});
 
   final TicketMessage message;
   final String? token;
+  final ValueChanged<int> onOpenImage;
 
   @override
   Widget build(BuildContext context) {
@@ -282,7 +308,19 @@ class _Bubble extends StatelessWidget {
                       spacing: 6,
                       runSpacing: 6,
                       children: [
-                        for (final id in message.attachments) PrivateFileImage(fileId: id, token: token, size: 64),
+                        for (var i = 0; i < message.attachments.length; i++)
+                          Semantics(
+                            button: true,
+                            label: 'نمایش تصویر',
+                            child: GestureDetector(
+                              key: ValueKey('ticket-image-${message.id}-$i'),
+                              onTap: () => onOpenImage(i),
+                              child: Hero(
+                                tag: ticketImageHeroTag(message.id, i),
+                                child: PrivateFileImage(fileId: message.attachments[i], token: token, size: 64),
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ],
@@ -308,6 +346,7 @@ class _Composer extends StatelessWidget {
     required this.attachments,
     required this.onAttach,
     required this.onRemove,
+    required this.onOpen,
     required this.onSend,
   });
 
@@ -319,6 +358,7 @@ class _Composer extends StatelessWidget {
   final List<PendingAttachment> attachments;
   final VoidCallback onAttach;
   final ValueChanged<PendingAttachment> onRemove;
+  final ValueChanged<int> onOpen;
   final VoidCallback onSend;
 
   @override
@@ -341,8 +381,11 @@ class _Composer extends StatelessWidget {
                 scrollDirection: Axis.horizontal,
                 itemCount: attachments.length,
                 separatorBuilder: (_, _) => const SizedBox(width: 6),
-                itemBuilder: (context, i) =>
-                    AttachmentChip(item: attachments[i], onRemove: sending ? null : () => onRemove(attachments[i])),
+                itemBuilder: (context, i) => AttachmentChip(
+                  item: attachments[i],
+                  onRemove: sending ? null : () => onRemove(attachments[i]),
+                  onOpen: () => onOpen(i),
+                ),
               ),
             ),
             const SizedBox(height: 8),

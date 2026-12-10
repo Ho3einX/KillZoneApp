@@ -43,3 +43,55 @@ class KzCoin extends StatelessWidget {
     );
   }
 }
+
+/// A Toman amount laid out like the home bar: «amount · coin · تومان»
+/// (read right to left).
+///
+/// [amount] is the already formatted number (Persian digits, sign if any).
+/// The coin is still by default; animate only a single prominent coin on a
+/// screen, never one per row of a long list.
+class KzTomanAmount extends StatelessWidget {
+  const KzTomanAmount(
+    this.amount, {
+    super.key,
+    required this.style,
+    this.coinSize = 16,
+    this.animate = false,
+    this.unitStyle,
+    this.gap = 3,
+    this.coinKey,
+  });
+
+  final String amount;
+  final TextStyle style;
+  final double coinSize;
+  final bool animate;
+
+  /// Style of «تومان»; defaults to [style] at 80% size, regular weight.
+  final TextStyle? unitStyle;
+  final double gap;
+  final Key? coinKey;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: '$amount تومان',
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Text(amount, style: style, maxLines: 1, textDirection: TextDirection.rtl),
+          SizedBox(width: gap),
+          KzCoin(key: coinKey, size: coinSize, animate: animate),
+          SizedBox(width: gap),
+          Text(
+            'تومان',
+            maxLines: 1,
+            style: unitStyle ?? style.copyWith(fontSize: (style.fontSize ?? 14) * 0.8, fontWeight: FontWeight.w500),
+          ),
+        ],
+      ),
+    );
+  }
+}

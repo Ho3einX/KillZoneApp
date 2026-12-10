@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -62,84 +64,83 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final home = ref.watch(homeProvider);
-    return SafeArea(
-      bottom: false,
-      child: KzRefresh(
-        onRefresh: _refresh,
-        child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            AsyncSliverBody<HomeData>(
-              value: home,
-              onRetry: () => ref.invalidate(homeProvider),
-              data: (data) => [
-                SliverToBoxAdapter(child: _ProfilePanel(data: data)),
-                if (data.announcements.isNotEmpty) SliverToBoxAdapter(child: _Announcements(items: data.announcements)),
-                const SliverToBoxAdapter(child: SectionTitle('روم‌های شما', dotColor: KzColors.mint)),
-                SliverToBoxAdapter(
-                  child: data.myActiveRooms.isEmpty
-                      ? Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: GlassCard(
-                            child: Row(
-                              children: [
-                                const Icon(KzIcons.swords, color: KzColors.textMuted),
-                                const SizedBox(width: 12),
-                                Expanded(child: Text('هنوز در رومی ثبت‌نام نکرده‌اید.', style: KzText.bodyRegular)),
-                                KzTextLinkButton(label: 'روم‌ها', onTap: () => context.go('/rooms')),
-                              ],
-                            ),
+    // No top SafeArea: the profile panel hangs from the very top of the
+    // screen, under the status bar, and pads its own content instead.
+    return KzRefresh(
+      onRefresh: _refresh,
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          AsyncSliverBody<HomeData>(
+            value: home,
+            onRetry: () => ref.invalidate(homeProvider),
+            data: (data) => [
+              SliverToBoxAdapter(child: _ProfilePanel(data: data)),
+              if (data.announcements.isNotEmpty) SliverToBoxAdapter(child: _Announcements(items: data.announcements)),
+              const SliverToBoxAdapter(child: SectionTitle('روم‌های شما', dotColor: KzColors.mint)),
+              SliverToBoxAdapter(
+                child: data.myActiveRooms.isEmpty
+                    ? Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: GlassCard(
+                          child: Row(
+                            children: [
+                              const Icon(KzIcons.swords, color: KzColors.textMuted),
+                              const SizedBox(width: 12),
+                              Expanded(child: Text('هنوز در رومی ثبت‌نام نکرده‌اید.', style: KzText.bodyRegular)),
+                              KzTextLinkButton(label: 'روم‌ها', onTap: () => context.go('/rooms')),
+                            ],
                           ),
-                        )
-                      : _RoomStrip(rooms: data.myActiveRooms),
-                ),
-                if (data.latestDeposits.isNotEmpty) ...[
-                  const SliverToBoxAdapter(child: SectionTitle('آخرین واریزی‌ها', dotColor: KzColors.gold)),
-                  SliverToBoxAdapter(child: _DepositStrip(items: data.latestDeposits)),
-                ],
-                SliverToBoxAdapter(
-                  child: SectionTitle(
-                    'روم‌ها',
-                    dotColor: KzColors.gold,
-                    trailing: GestureDetector(
-                      onTap: () => context.go('/rooms'),
-                      child: const DirectionalIcon(KzIcons.chevronRight, size: 20, color: KzColors.textMuted),
-                    ),
-                  ),
-                ),
-                SliverToBoxAdapter(
-                  child: ChipBar<HomeRoomFilter>(
-                    options: const [
-                      (HomeRoomFilter.all, 'همه'),
-                      (HomeRoomFilter.battleRoyale, 'بتل'),
-                      (HomeRoomFilter.multiplayer, 'مولتی'),
-                      (HomeRoomFilter.free, 'رایگان'),
-                    ],
-                    selected: _filter,
-                    onChanged: (f) => setState(() => _filter = f),
-                  ),
-                ),
-                const SliverToBoxAdapter(child: SizedBox(height: 12)),
-                SliverToBoxAdapter(
-                  child: Builder(
-                    builder: (context) {
-                      final rooms = _rooms(data.availableRooms);
-                      if (rooms.isEmpty) {
-                        return const EmptyView(
-                          title: 'رومی برای نمایش نیست',
-                          message: 'روم‌های جدید به‌زودی منتشر می‌شوند.',
-                          icon: KzIcons.swords,
-                        );
-                      }
-                      return _RoomStrip(rooms: rooms);
-                    },
-                  ),
-                ),
-                const SliverToBoxAdapter(child: SizedBox(height: 120)),
+                        ),
+                      )
+                    : _RoomStrip(rooms: data.myActiveRooms),
+              ),
+              if (data.latestDeposits.isNotEmpty) ...[
+                const SliverToBoxAdapter(child: SectionTitle('آخرین واریزی‌ها', dotColor: KzColors.gold)),
+                SliverToBoxAdapter(child: _DepositStrip(items: data.latestDeposits)),
               ],
-            ),
-          ],
-        ),
+              SliverToBoxAdapter(
+                child: SectionTitle(
+                  'روم‌ها',
+                  dotColor: KzColors.gold,
+                  trailing: GestureDetector(
+                    onTap: () => context.go('/rooms'),
+                    child: const DirectionalIcon(KzIcons.chevronRight, size: 20, color: KzColors.textMuted),
+                  ),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: ChipBar<HomeRoomFilter>(
+                  options: const [
+                    (HomeRoomFilter.all, 'همه'),
+                    (HomeRoomFilter.battleRoyale, 'بتل'),
+                    (HomeRoomFilter.multiplayer, 'مولتی'),
+                    (HomeRoomFilter.free, 'رایگان'),
+                  ],
+                  selected: _filter,
+                  onChanged: (f) => setState(() => _filter = f),
+                ),
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 12)),
+              SliverToBoxAdapter(
+                child: Builder(
+                  builder: (context) {
+                    final rooms = _rooms(data.availableRooms);
+                    if (rooms.isEmpty) {
+                      return const EmptyView(
+                        title: 'رومی برای نمایش نیست',
+                        message: 'روم‌های جدید به‌زودی منتشر می‌شوند.',
+                        icon: KzIcons.swords,
+                      );
+                    }
+                    return _RoomStrip(rooms: rooms);
+                  },
+                ),
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 120)),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -164,6 +165,13 @@ class KzTextLinkButton extends StatelessWidget {
   );
 }
 
+/// Shape of the home profile panel: square where it meets the top of the
+/// screen, a wide dome at the bottom.
+const homePanelRadius = BorderRadius.vertical(bottom: Radius.circular(100));
+
+/// Key of the home profile panel's decorated box, for tests.
+const homePanelKey = ValueKey('home-profile-panel');
+
 class _ProfilePanel extends ConsumerWidget {
   const _ProfilePanel({required this.data});
 
@@ -173,111 +181,167 @@ class _ProfilePanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final codmUid = ref.watch(meProvider.select((v) => v.value?.codmUid));
     final profile = data.profile;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-      child: GlassCard(
-        radius: KzRadius.hero,
-        tint: GlassTint.blue,
-        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-        child: Column(
-          children: [
-            LayoutBuilder(
-              builder: (context, constraints) {
-                // Narrow phones (320 px) get a smaller avatar; the pill takes
-                // its natural width up to a cap and the name column the rest.
-                final avatarSize = constraints.maxWidth < 300 ? 68.0 : 86.0;
-                final pillMax = (constraints.maxWidth - avatarSize - 20) * 0.58;
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: pillMax),
-                      child: BalancePill(amount: data.wallet.available, onTap: () => context.push('/deposit')),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            profile.displayName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: KzText.headline,
-                          ),
-                          if (codmUid != null && codmUid.isNotEmpty)
-                            GestureDetector(
-                              onTap: () async {
-                                await Clipboard.setData(ClipboardData(text: codmUid));
-                                if (context.mounted) context.showSuccess('شناسهٔ بازی کپی شد.');
-                              },
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(KzIcons.copy, size: 12, color: KzColors.textMuted),
-                                  const SizedBox(width: 4),
-                                  Flexible(
-                                    child: Text(
-                                      codmUid,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      textDirection: TextDirection.ltr,
-                                      style: KzText.caption,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          if (profile.rank != null && !rankingsDisabled(ref))
-                            Padding(
-                              padding: const EdgeInsets.only(top: 4),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Flexible(
-                                    child: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: Text(
-                                        '${Fa.number(profile.score)} امتیاز',
-                                        maxLines: 1,
-                                        style: KzText.small.copyWith(color: KzColors.gold, fontWeight: FontWeight.w700),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  HomeRankBadge(tier: profile.rank!),
-                                ],
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    GestureDetector(
-                      onTap: () => context.go('/profile'),
-                      child: FramedAvatar(avatarKey: profile.avatar, size: avatarSize),
-                    ),
-                  ],
-                );
-              },
-            ),
-            if (data.banners.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              SizedBox(
-                height: 82,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: data.banners.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 14),
-                  itemBuilder: (context, i) => _BannerBubble(banner: data.banners[i]),
-                ),
+    final top = MediaQuery.paddingOf(context).top;
+    final banners = data.banners.isNotEmpty;
+    // The 100 px bottom curve eats into the corners: keep the content in
+    // from the sides and lift it off the bottom so nothing is cut.
+    return Container(
+      key: homePanelKey,
+      decoration: const BoxDecoration(
+        borderRadius: homePanelRadius,
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [KzColors.glassStrongTop, KzColors.glassBottom],
+        ),
+        boxShadow: [BoxShadow(color: Color(0x66000000), blurRadius: 18, offset: Offset(0, 8))],
+      ),
+      child: ClipRRect(
+        borderRadius: homePanelRadius,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: DecoratedBox(
+            decoration: const BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment.topRight,
+                radius: 1.1,
+                colors: [Color(0x610049D6), Color(0x000049D6)],
               ),
-            ],
-          ],
+            ),
+            child: CustomPaint(
+              foregroundPainter: const _DomeEdgePainter(),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(24, top + 12, 24, banners ? 28 : 40),
+                child: _panelContent(context, ref, profile, codmUid),
+              ),
+            ),
+          ),
         ),
       ),
     );
   }
+
+  Widget _panelContent(BuildContext context, WidgetRef ref, HomeProfile profile, String? codmUid) {
+    return Column(
+      children: [
+        LayoutBuilder(
+          builder: (context, constraints) {
+            // Narrow phones (320 px) get a smaller avatar; the pill takes
+            // its natural width up to a cap and the name column the rest.
+            final avatarSize = constraints.maxWidth < 300 ? 68.0 : 86.0;
+            final pillMax = (constraints.maxWidth - avatarSize - 20) * 0.58;
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: pillMax),
+                  child: BalancePill(amount: data.wallet.available, onTap: () => context.push('/deposit')),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(profile.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: KzText.headline),
+                      if (codmUid != null && codmUid.isNotEmpty)
+                        GestureDetector(
+                          onTap: () async {
+                            await Clipboard.setData(ClipboardData(text: codmUid));
+                            if (context.mounted) context.showSuccess('شناسهٔ بازی کپی شد.');
+                          },
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(KzIcons.copy, size: 12, color: KzColors.textMuted),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  codmUid,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textDirection: TextDirection.ltr,
+                                  style: KzText.caption,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      if (profile.rank != null && !rankingsDisabled(ref))
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    '${Fa.number(profile.score)} امتیاز',
+                                    maxLines: 1,
+                                    style: KzText.small.copyWith(color: KzColors.gold, fontWeight: FontWeight.w700),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              HomeRankBadge(tier: profile.rank!),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                GestureDetector(
+                  onTap: () => context.go('/profile'),
+                  child: FramedAvatar(avatarKey: profile.avatar, size: avatarSize),
+                ),
+              ],
+            );
+          },
+        ),
+        if (data.banners.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 82,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              itemCount: data.banners.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 14),
+              itemBuilder: (context, i) => _BannerBubble(banner: data.banners[i]),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// The subtle stroke along the panel's curved bottom edge only; the top and
+/// sides meet the screen edge with no line.
+class _DomeEdgePainter extends CustomPainter {
+  const _DomeEdgePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = homePanelRadius.bottomLeft.x.clamp(0.0, size.height).clamp(0.0, size.width / 2);
+    final y = size.height - 0.375;
+    final path = Path()
+      ..moveTo(0, size.height - r)
+      ..arcToPoint(Offset(r, y), radius: Radius.circular(r), clockwise: false)
+      ..lineTo(size.width - r, y)
+      ..arcToPoint(Offset(size.width, size.height - r), radius: Radius.circular(r), clockwise: false);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.75
+        ..color = KzColors.edge,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_DomeEdgePainter oldDelegate) => false;
 }
 
 /// The player's tier badge beside the home avatar; tapping it opens the rank

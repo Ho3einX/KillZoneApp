@@ -58,6 +58,7 @@ class GlassCard extends StatelessWidget {
     this.tint = GlassTint.none,
     this.strong = false,
     this.borderColor,
+    this.bordered = true,
     this.onTap,
     this.margin,
   });
@@ -68,6 +69,10 @@ class GlassCard extends StatelessWidget {
   final GlassTint tint;
   final bool strong;
   final Color? borderColor;
+
+  /// Whether the hairline outline is drawn; the glass fill, radius and
+  /// shadow stay either way.
+  final bool bordered;
   final VoidCallback? onTap;
   final EdgeInsetsGeometry? margin;
 
@@ -115,7 +120,7 @@ class GlassCard extends StatelessWidget {
               ? const [KzColors.glassStrongTop, KzColors.glassStrongBottom]
               : const [KzColors.glassTop, KzColors.glassBottom],
         ),
-        border: Border.all(color: borderColor ?? KzColors.edge, width: 0.75),
+        border: bordered ? Border.all(color: borderColor ?? KzColors.edge, width: 0.75) : null,
         boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 18, offset: Offset(0, 8))],
       ),
       child: ClipRRect(borderRadius: shape, child: content),

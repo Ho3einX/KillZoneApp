@@ -12,6 +12,7 @@ import '../../ui/widgets/buttons.dart';
 import '../../ui/widgets/chips.dart';
 import '../../ui/widgets/feedback.dart';
 import '../../ui/widgets/glass.dart';
+import '../../ui/widgets/kz_coin.dart';
 import '../../ui/widgets/paged_list.dart';
 import '../../ui/widgets/states.dart';
 import '../home/brand_bar.dart';
@@ -41,6 +42,9 @@ class WithdrawalItem extends WalletRequest {
 
 class WalletScreen extends ConsumerStatefulWidget {
   const WalletScreen({super.key});
+
+  /// The animated coin on the balance card, for tests.
+  static const balanceCoinKey = ValueKey('wallet-balance-coin');
 
   @override
   ConsumerState<WalletScreen> createState() => _WalletScreenState();
@@ -260,31 +264,22 @@ class _BalanceCard extends StatelessWidget {
                   children: [
                     Text('موجودی قابل استفاده', style: KzText.body.copyWith(color: KzColors.textMuted)),
                     const SizedBox(height: 6),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Flexible(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: AlignmentDirectional.centerStart,
-                            child: Text(Fa.number(balance.available), style: KzText.display),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
-                          child: Text('تومان', style: KzText.body.copyWith(color: KzColors.textMuted)),
-                        ),
-                      ],
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: KzTomanAmount(
+                        Fa.number(balance.available),
+                        key: const ValueKey('wallet-balance-amount'),
+                        coinKey: WalletScreen.balanceCoinKey,
+                        style: KzText.display,
+                        coinSize: 44,
+                        animate: true,
+                        gap: 6,
+                        unitStyle: KzText.body.copyWith(color: KzColors.gold, fontWeight: FontWeight.w600),
+                      ),
                     ),
                   ],
                 ),
-              ),
-              Container(
-                width: 40,
-                height: 40,
-                decoration: const BoxDecoration(shape: BoxShape.circle, gradient: KzColors.goldGradient),
-                child: const Icon(KzIcons.dollarSign, color: Color(0xFF5A3A00), size: 20),
               ),
             ],
           ),
@@ -292,10 +287,10 @@ class _BalanceCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: _BalanceStat(label: 'رزرو شده', value: Fa.toman(balance.reserved), color: KzColors.amber),
+                child: _BalanceStat(label: 'رزرو شده', amount: balance.reserved, color: KzColors.amber),
               ),
               Expanded(
-                child: _BalanceStat(label: 'کل موجودی', value: Fa.toman(balance.total)),
+                child: _BalanceStat(label: 'کل موجودی', amount: balance.total),
               ),
             ],
           ),
@@ -306,10 +301,10 @@ class _BalanceCard extends StatelessWidget {
 }
 
 class _BalanceStat extends StatelessWidget {
-  const _BalanceStat({required this.label, required this.value, this.color = KzColors.text});
+  const _BalanceStat({required this.label, required this.amount, this.color = KzColors.text});
 
   final String label;
-  final String value;
+  final int amount;
   final Color color;
 
   @override
@@ -317,9 +312,14 @@ class _BalanceStat extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(label, style: KzText.caption),
-      Text(
-        value,
-        style: KzText.small.copyWith(color: color, fontWeight: FontWeight.w700),
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
+        child: KzTomanAmount(
+          Fa.number(amount),
+          style: KzText.small.copyWith(color: color, fontWeight: FontWeight.w700),
+          coinSize: 15,
+        ),
       ),
     ],
   );
@@ -363,10 +363,12 @@ class _LedgerTile extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(
-                '${credit ? '+' : '−'}${Fa.toman(entry.amount.abs())}',
-                textDirection: TextDirection.rtl,
+              // A still coin per row: a long ledger never runs dozens of
+              // animated images at once.
+              KzTomanAmount(
+                '${credit ? '+' : '−'}${Fa.number(entry.amount.abs())}',
                 style: KzText.small.copyWith(color: color, fontWeight: FontWeight.w800),
+                coinSize: 16,
               ),
               if (entry.bucket == 'reserved') const StatusPill(label: 'رزرو', color: KzColors.amber),
             ],
@@ -415,7 +417,7 @@ class _RequestsSliver extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(Fa.toman(w.amount), style: KzText.bodyStrong),
+                      KzTomanAmount(Fa.number(w.amount), style: KzText.bodyStrong, coinSize: 18),
                       Text(
                         '${w.destinationMasked} · ${Fa.dateTime(w.createdAt)}',
                         textDirection: TextDirection.rtl,
@@ -461,7 +463,7 @@ class _RequestsSliver extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(Fa.toman(d.amount), style: KzText.bodyStrong),
+                      KzTomanAmount(Fa.number(d.amount), style: KzText.bodyStrong, coinSize: 18),
                       Text(
                         'شناسه ${Fa.digits(d.transferReference)} · ${Fa.dateTime(d.createdAt)}',
                         style: KzText.caption,
