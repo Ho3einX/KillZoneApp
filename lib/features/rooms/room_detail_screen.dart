@@ -191,52 +191,53 @@ class _Hero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GlassCard(
-      padding: EdgeInsets.zero,
-      radius: KzRadius.hero,
-      child: Column(
+    return RoomDetailHeader(
+      key: const ValueKey('room-detail-header'),
+      room: room,
+      panel: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          RoomBanner(room: room, height: 140, titleSize: 20),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 8, 14, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  roomTagline(room),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  roomTagline(room, withFormat: false),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   textDirection: TextDirection.ltr,
                   textAlign: TextAlign.right,
                   style: KzText.latinMono.copyWith(color: KzColors.textMuted),
                 ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _Tile(caption: 'هزینهٔ ورود', value: room.isFree ? 'رایگان' : Fa.toman(room.entryFee)),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _Tile(
-                        caption: 'جایزه',
-                        value: room.hasPrize ? Fa.toman(room.prizePool) : 'ندارد',
-                        color: KzColors.gold,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _Tile(
-                        caption: 'ظرفیت',
-                        value: '${Fa.digits(room.registeredCount)}/${Fa.digits(room.playerCapacity)}',
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                CapacityBar(value: room.fillRatio),
-              ],
-            ),
+              ),
+              const SizedBox(width: 10),
+              Text('${Fa.digits(room.freeSeats)} نفر باقی مانده', style: KzText.caption.copyWith(color: KzColors.text)),
+            ],
           ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _Tile(caption: 'هزینهٔ ورود', value: room.isFree ? 'رایگان' : Fa.toman(room.entryFee)),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _Tile(
+                  caption: 'جایزه',
+                  value: room.hasPrize ? Fa.toman(room.prizePool) : 'ندارد',
+                  color: KzColors.gold,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _Tile(
+                  caption: 'ظرفیت',
+                  value: '${Fa.digits(room.registeredCount)}/${Fa.digits(room.playerCapacity)}',
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          CapacityBar(value: room.fillRatio),
         ],
       ),
     );

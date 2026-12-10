@@ -19,10 +19,11 @@ Color roomStatusColor(String status) => switch (status) {
   _ => KzColors.textMuted,
 };
 
-String roomTagline(Room room) {
+/// `KZ60 | SQUAD | BATTLE ROYALE`; [withFormat] false drops the team format where an icon already shows it.
+String roomTagline(Room room, {bool withFormat = true}) {
   final format = room.teamFormat.toUpperCase();
   final game = room.gameType == 'multiplayer' ? 'MULTIPLAYER' : 'BATTLE ROYALE';
-  return 'KZ${room.code} | $format | $game';
+  return withFormat ? 'KZ${room.code} | $format | $game' : 'KZ${room.code} | $game';
 }
 
 String roomSchedule(Room room) {
@@ -31,56 +32,76 @@ String roomSchedule(Room room) {
   return '${Fa.weekday(at)} ساعت ${Fa.time(at)} · ${Fa.date(at)}';
 }
 
-class RoomBanner extends StatelessWidget {
-  const RoomBanner({super.key, required this.room, this.height = 120, this.titleSize = 17});
+/// Room Details header: the [RoomMiniCard] look scaled up. The art carries the game, status, name and a
+/// team-format icon chip, and stretches blurred into the glass [panel] below it.
+class RoomDetailHeader extends StatelessWidget {
+  const RoomDetailHeader({super.key, required this.room, required this.panel});
 
   final Room room;
-  final double height;
-  final double titleSize;
+  final Widget panel;
+
+  static const double imageHeight = 144;
+  static const double radius = KzRadius.hero;
+
+  // Scaled from the mini card by imageHeight (64 -> 144, x2.25).
+  static const double bleedHeight = 54;
+  static const double seamHeight = 22;
+  static const double sourceRows = 20;
+  static const double chipSize = 40;
+  static const double iconSize = 25;
+
+  static const _shade = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    stops: [0.3, 1],
+    colors: [Color(0x00000000), Color(0xA6000000)],
+  );
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: height,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          ServerImage(
-            fileId: room.imageFileId,
-            fallbackAsset: RoomArt.assetFor(gameType: room.gameType, teamFormat: room.teamFormat),
+    final format = KzTeamFormat.parse(room.teamFormat);
+    return RoomStretchCard(
+      room: room,
+      imageKey: const ValueKey('room-detail-image'),
+      panelKey: const ValueKey('room-detail-info'),
+      imageHeight: imageHeight,
+      radius: radius,
+      bleedHeight: bleedHeight,
+      seamHeight: seamHeight,
+      sourceRows: sourceRows,
+      blurScale: 2,
+      shade: _shade,
+      panelPadding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+      overlays: [
+        PositionedDirectional(top: 12, start: 12, child: _GamePill(text: room.gameTypeLabel)),
+        PositionedDirectional(
+          top: 12,
+          end: 12,
+          child: StatusPill(label: room.statusLabel, color: roomStatusColor(room.status)),
+        ),
+        PositionedDirectional(
+          bottom: 14,
+          start: 14,
+          end: format == null ? 14 : 14 + chipSize + 10,
+          child: Text(
+            room.displayName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: KzText.headline.copyWith(
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              shadows: const [Shadow(color: Color(0x99000000), blurRadius: 8)],
+            ),
           ),
-          const DecoratedBox(decoration: BoxDecoration(gradient: KzColors.shadeGradient)),
-          PositionedDirectional(
-            top: 10,
-            start: 10,
-            child: _GamePill(text: '${room.gameTypeLabel} · ${room.teamFormatLabel}'),
-          ),
-          PositionedDirectional(
-            top: 10,
-            end: 10,
-            child: StatusPill(label: room.statusLabel, color: roomStatusColor(room.status)),
-          ),
+        ),
+        if (format != null)
           PositionedDirectional(
             bottom: 10,
-            start: 14,
-            end: 110,
-            child: Text(
-              room.displayName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: KzText.headline.copyWith(fontSize: titleSize, fontWeight: FontWeight.w800),
-            ),
+            end: 12,
+            child: RoomFormatChip(format: format, label: roomTeamFormatName(room), size: chipSize, iconSize: iconSize),
           ),
-          PositionedDirectional(
-            bottom: 14,
-            end: 14,
-            child: Text(
-              '${Fa.digits(room.freeSeats)} نفر باقی مانده',
-              style: KzText.caption.copyWith(color: KzColors.text),
-            ),
-          ),
-        ],
-      ),
+      ],
+      panel: panel,
     );
   }
 }
@@ -312,27 +333,6 @@ class RoomMiniCard extends StatelessWidget {
   /// Height of the image's bottom band where the blur fades in ahead of the bleed.
   static const double seamHeight = 10;
 
-  static const _imageShape = BorderRadius.vertical(top: Radius.circular(radius));
-  static const _panelShape = BorderRadius.vertical(bottom: Radius.circular(radius));
-
-  Widget _art() => Stack(
-    fit: StackFit.expand,
-    children: [
-      ServerImage(
-        fileId: room.imageFileId,
-        fallbackAsset: RoomArt.assetFor(gameType: room.gameType, teamFormat: room.teamFormat),
-      ),
-      const DecoratedBox(decoration: BoxDecoration(gradient: _miniShade)),
-    ],
-  );
-
-  static const _miniShade = LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    stops: [0.3, 1],
-    colors: [Color(0x00000000), Color(0x80000000)],
-  );
-
   @override
   Widget build(BuildContext context) {
     final format = KzTeamFormat.parse(room.teamFormat);
@@ -346,88 +346,176 @@ class RoomMiniCard extends StatelessWidget {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: onOpen,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(radius),
-                boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 18, offset: Offset(0, 8))],
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+            child: RoomStretchCard(
+              room: room,
+              imageKey: const ValueKey('room-mini-image'),
+              panelKey: const ValueKey('room-mini-info'),
+              imageHeight: imageHeight,
+              radius: radius,
+              bleedHeight: bleedHeight,
+              seamHeight: seamHeight,
+              sourceRows: 9,
+              panelPadding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
+              overlays: [
+                PositionedDirectional(
+                  bottom: 4,
+                  start: 8,
+                  end: format == null ? 8 : 36,
+                  child: Text(
+                    room.gameTypeLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: KzText.bodyStrong.copyWith(
+                      fontWeight: FontWeight.w800,
+                      shadows: const [Shadow(color: Color(0x99000000), blurRadius: 6)],
+                    ),
+                  ),
+                ),
+                // Sits on the image's lower band so it reads on art with a transparent pop-out top.
+                if (format != null)
+                  PositionedDirectional(
+                    bottom: 6,
+                    end: 6,
+                    child: RoomFormatChip(format: format, label: roomTeamFormatName(room)),
+                  ),
+              ],
+              panel: _MiniInfo(room: room, onOpen: onOpen),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Default shade over room art on the stretched cards: clear at the top, darkening toward the bottom edge.
+const roomArtShade = LinearGradient(
+  begin: Alignment.topCenter,
+  end: Alignment.bottomCenter,
+  stops: [0.3, 1],
+  colors: [Color(0x00000000), Color(0x80000000)],
+);
+
+/// A room card made of the room's art on top (top-only radius, square bottom) and a glass info panel below it
+/// (no top radius, no top border). The art's bottom rows are mirrored, stretched and blurred into the top
+/// [bleedHeight] of the panel so the image appears to pour into the glass.
+///
+/// Shared by [RoomMiniCard] and the Room Details header; the geometry parameters scale it up for larger headers.
+class RoomStretchCard extends StatelessWidget {
+  const RoomStretchCard({
+    super.key,
+    required this.room,
+    required this.panel,
+    required this.imageHeight,
+    required this.radius,
+    required this.bleedHeight,
+    required this.seamHeight,
+    required this.sourceRows,
+    this.blurScale = 1,
+    this.shade = roomArtShade,
+    this.overlays = const [],
+    this.panelPadding = EdgeInsets.zero,
+    this.imageKey,
+    this.panelKey,
+  });
+
+  final Room room;
+
+  /// Content of the glass info panel, laid over the stretched bleed.
+  final Widget panel;
+
+  /// Widgets positioned over the image (a [Stack] child list).
+  final List<Widget> overlays;
+
+  final double imageHeight;
+  final double radius;
+
+  /// Height of the zone where the image's bottom edge stretches into the info panel.
+  final double bleedHeight;
+
+  /// Height of the image's bottom band where the blur fades in ahead of the bleed.
+  final double seamHeight;
+
+  /// How many of the image's bottom rows are stretched over [bleedHeight].
+  final double sourceRows;
+
+  /// Multiplier on the seam/bleed blur radius.
+  final double blurScale;
+
+  final Gradient shade;
+  final EdgeInsetsGeometry panelPadding;
+  final Key? imageKey;
+  final Key? panelKey;
+
+  Widget _art() => Stack(
+    fit: StackFit.expand,
+    children: [
+      ServerImage(
+        fileId: room.imageFileId,
+        fallbackAsset: RoomArt.assetFor(gameType: room.gameType, teamFormat: room.teamFormat),
+      ),
+      DecoratedBox(decoration: BoxDecoration(gradient: shade)),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final blur = blurScale == 1 ? _bleedBlur : _blur(blurScale);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 18, offset: Offset(0, 8))],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ClipRRect(
+            key: imageKey,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(radius)),
+            child: SizedBox(
+              height: imageHeight,
+              child: Stack(
+                fit: StackFit.expand,
                 children: [
-                  ClipRRect(
-                    key: const ValueKey('room-mini-image'),
-                    borderRadius: _imageShape,
-                    child: SizedBox(
-                      height: imageHeight,
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          _art(),
-                          // Blur ramps in over the image's last rows so the sharp art meets the stretched bleed
-                          // below without a seam.
-                          Positioned(
-                            left: 0,
-                            right: 0,
-                            bottom: 0,
-                            height: seamHeight,
-                            child: _SeamBlur(imageHeight: imageHeight, child: _art()),
-                          ),
-                          PositionedDirectional(
-                            bottom: 4,
-                            start: 8,
-                            end: format == null ? 8 : 36,
-                            child: Text(
-                              room.gameTypeLabel,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: KzText.bodyStrong.copyWith(
-                                fontWeight: FontWeight.w800,
-                                shadows: const [Shadow(color: Color(0x99000000), blurRadius: 6)],
-                              ),
-                            ),
-                          ),
-                          // Sits on the image's lower band so it reads on art with a transparent pop-out top.
-                          if (format != null)
-                            PositionedDirectional(
-                              bottom: 6,
-                              end: 6,
-                              child: _TeamFormatBadge(format: format, label: roomTeamFormatName(room)),
-                            ),
-                        ],
-                      ),
-                    ),
+                  _art(),
+                  // Blur ramps in over the image's last rows so the sharp art meets the stretched bleed
+                  // below without a seam.
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    height: seamHeight,
+                    child: _SeamBlur(imageHeight: imageHeight, filter: blur, child: _art()),
                   ),
-                  CustomPaint(
-                    key: const ValueKey('room-mini-info'),
-                    foregroundPainter: const _OpenTopEdgePainter(radius: radius, fadeIn: bleedHeight),
-                    child: ClipRRect(
-                      borderRadius: _panelShape,
-                      child: DecoratedBox(
-                        decoration: const BoxDecoration(gradient: KzColors.glassGradient),
-                        child: Stack(
-                          children: [
-                            Positioned(
-                              left: 0,
-                              right: 0,
-                              top: 0,
-                              height: bleedHeight,
-                              child: _ImageBleed(imageHeight: imageHeight, sourceRows: 9, child: _art()),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
-                              child: _MiniInfo(room: room, onOpen: onOpen),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
+                  ...overlays,
                 ],
               ),
             ),
           ),
-        ),
+          CustomPaint(
+            key: panelKey,
+            foregroundPainter: _OpenTopEdgePainter(radius: radius, fadeIn: bleedHeight),
+            child: ClipRRect(
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(radius)),
+              child: DecoratedBox(
+                decoration: const BoxDecoration(gradient: KzColors.glassGradient),
+                child: Stack(
+                  children: [
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: 0,
+                      height: bleedHeight,
+                      child: _ImageBleed(imageHeight: imageHeight, sourceRows: sourceRows, filter: blur, child: _art()),
+                    ),
+                    Padding(padding: panelPadding, child: panel),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -470,12 +558,14 @@ class _MiniInfo extends StatelessWidget {
   }
 }
 
-/// Room-type chip drawn on top of the mini-card image.
-class _TeamFormatBadge extends StatelessWidget {
-  const _TeamFormatBadge({required this.format, required this.label});
+/// Room-type chip drawn over room art: the team-format icon in a dark circle, announced by its Persian [label].
+class RoomFormatChip extends StatelessWidget {
+  const RoomFormatChip({super.key, required this.format, required this.label, this.size = 24, this.iconSize = 15});
 
   final KzTeamFormat format;
   final String label;
+  final double size;
+  final double iconSize;
 
   @override
   Widget build(BuildContext context) {
@@ -483,8 +573,8 @@ class _TeamFormatBadge extends StatelessWidget {
       label: label,
       child: ExcludeSemantics(
         child: Container(
-          width: 24,
-          height: 24,
+          width: size,
+          height: size,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: const Color(0x99101012),
@@ -494,7 +584,7 @@ class _TeamFormatBadge extends StatelessWidget {
           child: KzTeamFormatIcon(
             key: ValueKey('room-type-icon-${format.name}'),
             format: format,
-            size: 15,
+            size: iconSize,
             color: KzColors.text,
           ),
         ),
@@ -503,13 +593,12 @@ class _TeamFormatBadge extends StatelessWidget {
   }
 }
 
-/// The bottom [sourceRows] of an [imageHeight]-tall image, mirrored and stretched down to fill this box,
-/// blurred, and faded out so the image appears to pour into the glass panel underneath.
 /// The bottom edge of an [imageHeight]-tall image, blurred, fading in from transparent at its top.
 class _SeamBlur extends StatelessWidget {
-  const _SeamBlur({required this.imageHeight, required this.child});
+  const _SeamBlur({required this.imageHeight, required this.filter, required this.child});
 
   final double imageHeight;
+  final ui.ImageFilter filter;
   final Widget child;
 
   @override
@@ -523,7 +612,7 @@ class _SeamBlur extends StatelessWidget {
           colors: [Color(0x00FFFFFF), Color(0xFFFFFFFF)],
         ).createShader(rect),
         child: ImageFiltered(
-          imageFilter: _bleedBlur,
+          imageFilter: filter,
           child: OverflowBox(
             alignment: Alignment.bottomCenter,
             minHeight: imageHeight,
@@ -536,13 +625,19 @@ class _SeamBlur extends StatelessWidget {
   }
 }
 
-final _bleedBlur = ui.ImageFilter.blur(sigmaX: 2.5, sigmaY: 3, tileMode: TileMode.clamp);
+ui.ImageFilter _blur(double scale) =>
+    ui.ImageFilter.blur(sigmaX: 2.5 * scale, sigmaY: 3 * scale, tileMode: TileMode.clamp);
 
+final _bleedBlur = _blur(1);
+
+/// The bottom [sourceRows] of an [imageHeight]-tall image, mirrored and stretched down to fill this box,
+/// blurred, and faded out so the image appears to pour into the glass panel underneath.
 class _ImageBleed extends StatelessWidget {
-  const _ImageBleed({required this.imageHeight, required this.sourceRows, required this.child});
+  const _ImageBleed({required this.imageHeight, required this.sourceRows, required this.filter, required this.child});
 
   final double imageHeight;
   final double sourceRows;
+  final ui.ImageFilter filter;
   final Widget child;
 
   @override
@@ -563,7 +658,7 @@ class _ImageBleed extends StatelessWidget {
               colors: [Color(0xFFFFFFFF), Color(0xB3FFFFFF), Color(0x00FFFFFF)],
             ).createShader(rect),
             child: ImageFiltered(
-              imageFilter: _bleedBlur,
+              imageFilter: filter,
               child: OverflowBox(
                 alignment: Alignment.topCenter,
                 minHeight: imageHeight,
