@@ -17,7 +17,9 @@ extension KzFeedback on BuildContext {
     if (!mounted || message.isEmpty) return;
     showFToast(
       context: this,
-      alignment: FToastAlignment.topCenter,
+      alignment: FToastAlignment.bottomCenter,
+      swipeToDismiss: const [AxisDirection.left, AxisDirection.right],
+      dismissThreshold: 0.25,
       icon: Icon(icon, color: color, size: 18),
       title: Text(message, style: KzText.body),
       duration: const Duration(seconds: 4),

@@ -24,7 +24,7 @@ enum ProfileStep { avatar, names, game, phone }
 extension on ProfileStep {
   String get title => switch (this) {
     ProfileStep.avatar => 'آواتارت را انتخاب کن',
-    ProfileStep.names => 'چه صدایت کنیم؟',
+    ProfileStep.names => 'اسمت',
     ProfileStep.game => 'شناسهٔ بازی',
     ProfileStep.phone => 'شمارهٔ موبایل',
   };

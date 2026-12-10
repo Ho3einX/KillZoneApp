@@ -297,73 +297,81 @@ class RoomMiniCard extends StatelessWidget {
       width: 150,
       child: Align(
         alignment: Alignment.topCenter,
-        child: GlassCard(
-          padding: EdgeInsets.zero,
-          radius: 16,
-          onTap: onOpen,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(
-                height: 64,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    ServerImage(
-                      fileId: room.imageFileId,
-                      fallbackAsset: RoomArt.assetFor(gameType: room.gameType, teamFormat: room.teamFormat),
+        child: Semantics(
+          button: true,
+          label: room.displayName,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onOpen,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: SizedBox(
+                    height: 64,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        ServerImage(
+                          fileId: room.imageFileId,
+                          fallbackAsset: RoomArt.assetFor(gameType: room.gameType, teamFormat: room.teamFormat),
+                        ),
+                        const DecoratedBox(decoration: BoxDecoration(gradient: KzColors.shadeGradient)),
+                        PositionedDirectional(
+                          bottom: 4,
+                          start: 8,
+                          end: 8,
+                          child: Text(
+                            room.gameTypeLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: KzText.bodyStrong.copyWith(fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                      ],
                     ),
-                    const DecoratedBox(decoration: BoxDecoration(gradient: KzColors.shadeGradient)),
-                    PositionedDirectional(
-                      bottom: 4,
-                      start: 8,
-                      end: 8,
-                      child: Text(
-                        room.gameTypeLabel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: KzText.bodyStrong.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                GlassCard(
+                  padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+                  radius: 16,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        room.teamFormat.toUpperCase(),
+                        textAlign: TextAlign.center,
+                        textDirection: TextDirection.ltr,
+                        style: KzText.latinMono.copyWith(fontSize: 9.5, color: KzColors.textMuted),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 4),
+                      _MiniLine(
+                        text: room.startAt == null
+                            ? 'زمان اعلام می‌شود'
+                            : '${Fa.weekday(room.startAt)} ${Fa.time(room.startAt)}',
+                      ),
+                      const SizedBox(height: 4),
+                      _MiniLine(text: room.isFree ? 'رایگان' : Fa.toman(room.entryFee)),
+                      const SizedBox(height: 4),
+                      _MiniLine(
+                        text: room.hasPrize ? Fa.toman(room.prizePool) : room.payoutModelLabel,
+                        gold: room.hasPrize,
+                      ),
+                      const SizedBox(height: 6),
+                      KzButton(
+                        label: room.isRegistered ? 'ورود به روم' : 'مشاهده',
+                        size: KzButtonSize.small,
+                        variant: room.isRegistered ? KzButtonVariant.success : KzButtonVariant.primary,
+                        onPressed: onOpen,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      room.teamFormat.toUpperCase(),
-                      textAlign: TextAlign.center,
-                      textDirection: TextDirection.ltr,
-                      style: KzText.latinMono.copyWith(fontSize: 9.5, color: KzColors.textMuted),
-                    ),
-                    const SizedBox(height: 4),
-                    _MiniLine(
-                      text: room.startAt == null
-                          ? 'زمان اعلام می‌شود'
-                          : '${Fa.weekday(room.startAt)} ${Fa.time(room.startAt)}',
-                    ),
-                    const SizedBox(height: 4),
-                    _MiniLine(text: room.isFree ? 'رایگان' : Fa.toman(room.entryFee)),
-                    const SizedBox(height: 4),
-                    _MiniLine(
-                      text: room.hasPrize ? Fa.toman(room.prizePool) : room.payoutModelLabel,
-                      gold: room.hasPrize,
-                    ),
-                    const SizedBox(height: 6),
-                    KzButton(
-                      label: room.isRegistered ? 'ورود به روم' : 'مشاهده',
-                      size: KzButtonSize.small,
-                      variant: room.isRegistered ? KzButtonVariant.success : KzButtonVariant.primary,
-                      onPressed: onOpen,
-                    ),
-                  ],
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
