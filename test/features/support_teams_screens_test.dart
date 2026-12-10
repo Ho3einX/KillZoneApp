@@ -186,7 +186,10 @@ void main() {
       release.complete();
       await pumpFor(tester);
       expect(find.text('مشکل در ورود به اتاق 1'), findsOneWidget);
-      expect(find.text('در انتظار پذیرش پشتیبانی'), findsOneWidget);
+      expect(
+        find.descendant(of: find.byType(TicketTile), matching: find.text('در انتظار پذیرش پشتیبانی')),
+        findsOneWidget,
+      );
       await _finish(tester);
     });
 

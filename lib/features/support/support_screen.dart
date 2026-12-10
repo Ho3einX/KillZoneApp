@@ -1,10 +1,13 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../core/format/persian.dart';
+import '../../core/network/paginated.dart';
 import '../../data/models/ticket.dart';
+import '../../data/repositories/community_repository.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets/chips.dart';
 import '../../ui/widgets/glass.dart';
@@ -29,14 +32,17 @@ class SupportScreen extends ConsumerStatefulWidget {
 }
 
 class _SupportScreenState extends ConsumerState<SupportScreen> {
+  /// The user ticket statuses, in the server's order, labelled exactly as the
+  /// server's `status_label` (`ticket_status` in the backend's fa labels).
   static const _filters = <(String?, String)>[
     (null, 'همه'),
-    ('pending', 'در انتظار پذیرش'),
+    ('pending', 'در انتظار پذیرش پشتیبانی'),
     ('open', 'باز'),
     ('closed', 'بسته‌شده'),
     ('cancelled', 'لغوشده'),
   ];
 
+  final _scroll = ScrollController();
   String? _status;
   late PagedController<Ticket> _paged;
 
@@ -49,12 +55,36 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
   PagedController<Ticket> _create() {
     final repo = ref.read(ticketsRepositoryProvider);
     final status = _status;
-    return PagedController<Ticket>((page, _) => repo.tickets(page: page, status: status))..refresh();
+    return PagedController<Ticket>((page, cancel) => _fetch(repo, page, status, cancel))..refresh();
+  }
+
+  /// Requests `GET /tickets?status=` as documented in api.md, and keeps only
+  /// tickets that really have [status]: the server may answer with every
+  /// ticket, so a page that holds none of them moves on to the next page
+  /// instead of showing the filter as empty while more pages remain.
+  static Future<Paginated<Ticket>> _fetch(TicketsRepository repo, int page, String? status, CancelToken cancel) async {
+    var next = page;
+    while (true) {
+      final result = await repo.tickets(page: next, status: status);
+      if (status == null) return result;
+      final items = result.items.where((t) => t.status == status).toList(growable: false);
+      if (items.isNotEmpty || !result.hasMore || result.page < next || cancel.isCancelled) {
+        return Paginated(
+          items: items,
+          page: result.page,
+          perPage: result.perPage,
+          total: result.total,
+          totalPages: result.totalPages,
+        );
+      }
+      next = result.page + 1;
+    }
   }
 
   @override
   void dispose() {
     _paged.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -65,8 +95,12 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
       _status = status;
       _paged = _create();
     });
+    // The old controller drops whatever its in-flight request returns.
     old.dispose();
+    if (_scroll.hasClients) _scroll.jumpTo(0);
   }
+
+  Future<void> _refresh() => _paged.refresh();
 
   Future<void> _newTicket() async {
     final id = await context.push<String>('/support/new');
@@ -82,6 +116,7 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final filtered = _status != null;
     return KzScaffold(
       body: Column(
         children: [
@@ -91,28 +126,28 @@ class _SupportScreenState extends ConsumerState<SupportScreen> {
               GlassCircleButton(semanticLabel: 'تیکت جدید', icon: const Icon(KzIcons.plus), onPressed: _newTicket),
             ],
           ),
+          // Outside the scroll view so the filter stays put while the list scrolls.
+          Padding(
+            padding: const EdgeInsets.only(top: 4, bottom: 12),
+            child: ChipBar<String?>(options: _filters, selected: _status, onChanged: _setStatus),
+          ),
           Expanded(
             child: KzRefresh(
-              onRefresh: _paged.refresh,
+              onRefresh: _refresh,
               child: CustomScrollView(
+                controller: _scroll,
                 physics: const AlwaysScrollableScrollPhysics(),
                 slivers: [
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 4, bottom: 12),
-                      child: ChipBar<String?>(options: _filters, selected: _status, onChanged: _setStatus),
-                    ),
-                  ),
                   PagedSliverList<Ticket>(
                     key: ObjectKey(_paged),
                     controller: _paged,
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
                     empty: EmptyView(
                       icon: KzIcons.messageSquareText,
-                      title: _status == null ? 'هنوز تیکتی ثبت نکرده‌اید' : 'تیکتی با این وضعیت ندارید',
-                      message: _status == null ? 'برای طرح سؤال یا مشکل، یک تیکت جدید بسازید.' : null,
-                      actionLabel: _status == null ? 'تیکت جدید' : null,
-                      onAction: _status == null ? _newTicket : null,
+                      title: filtered ? 'تیکتی با این وضعیت ندارید' : 'هنوز تیکتی ثبت نکرده‌اید',
+                      message: filtered ? 'وضعیت دیگری را انتخاب کنید.' : 'برای طرح سؤال یا مشکل، یک تیکت جدید بسازید.',
+                      actionLabel: filtered ? 'نمایش همهٔ تیکت‌ها' : 'تیکت جدید',
+                      onAction: filtered ? () => _setStatus(null) : _newTicket,
                     ),
                     itemBuilder: (context, ticket, _) => TicketTile(ticket: ticket, onTap: () => _open(ticket.id)),
                   ),

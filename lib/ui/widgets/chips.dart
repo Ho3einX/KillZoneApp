@@ -105,7 +105,7 @@ class KzChoiceChip extends StatelessWidget {
   }
 }
 
-class ChipBar<T> extends StatelessWidget {
+class ChipBar<T> extends StatefulWidget {
   const ChipBar({
     super.key,
     required this.options,
@@ -124,20 +124,69 @@ class ChipBar<T> extends StatelessWidget {
   final EdgeInsetsGeometry padding;
 
   @override
+  State<ChipBar<T>> createState() => _ChipBarState<T>();
+}
+
+class _ChipBarState<T> extends State<ChipBar<T>> {
+  final _keys = <int, GlobalKey>{};
+  final _scroll = ScrollController();
+
+  GlobalKey _keyFor(int i) => _keys.putIfAbsent(i, GlobalKey.new);
+
+  @override
+  void initState() {
+    super.initState();
+    _revealSelected(animate: false);
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(covariant ChipBar<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selected != widget.selected) _revealSelected(animate: true);
+  }
+
+  /// Keeps the selected chip on screen, e.g. a chip half cut off at the edge
+  /// or a selection restored while the bar starts scrolled to its first chip.
+  void _revealSelected({required bool animate}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final index = widget.options.indexWhere((o) => o.$1 == widget.selected);
+      final chip = index < 0 ? null : _keys[index]?.currentContext?.findRenderObject();
+      if (chip == null || !_scroll.hasClients) return;
+      // Only the bar's own horizontal position moves, never the page around it.
+      _scroll.position.ensureVisible(
+        chip,
+        alignment: 0.5,
+        duration: animate ? const Duration(milliseconds: 220) : Duration.zero,
+        curve: Curves.easeOutCubic,
+      );
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final options = widget.options;
     return SizedBox(
       height: 40,
       child: ListView.separated(
-        padding: padding,
+        controller: _scroll,
+        padding: widget.padding,
         scrollDirection: Axis.horizontal,
         itemCount: options.length,
         separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, i) => Center(
           child: KzChoiceChip(
+            key: _keyFor(i),
             label: options[i].$2,
-            selected: options[i].$1 == selected,
-            leading: leading?.call(options[i].$1),
-            onTap: () => onChanged(options[i].$1),
+            selected: options[i].$1 == widget.selected,
+            leading: widget.leading?.call(options[i].$1),
+            onTap: () => widget.onChanged(options[i].$1),
           ),
         ),
       ),
