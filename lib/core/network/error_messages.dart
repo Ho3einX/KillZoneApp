@@ -6,6 +6,9 @@ abstract final class ErrorMessages {
   static const server = 'خطایی در سرور رخ داد. لطفاً کمی بعد دوباره تلاش کنید.';
   static const unknown = 'خطایی رخ داد. لطفاً دوباره تلاش کنید.';
   static const sessionExpired = 'نشست شما به پایان رسید. لطفاً دوباره وارد شوید.';
+  static const insecureConnection = 'اتصال امن به سرور برقرار نشد.';
+  static const proxyDetected =
+      'اتصال شما از طریق پروکسی یا ابزار شنود عبور می‌کند و امن نیست. تنظیمات پروکسی را خاموش کنید و دوباره تلاش کنید.';
   static const notConfigured = 'نشانی سرور تنظیم نشده است. برنامه را با API_BASE_URL بسازید.';
 
   static String forStatus(int? status) {

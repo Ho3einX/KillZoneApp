@@ -6,10 +6,12 @@ import '../config/app_config.dart';
 import '../storage/session_store.dart';
 import 'api_envelope.dart';
 import 'api_exception.dart';
+import 'certificate_pinning.dart';
 import 'error_messages.dart';
 import 'interceptors.dart';
 import 'paginated.dart';
 import 'json.dart';
+import 'proxy_detection.dart';
 
 class ApiResponse<T> {
   const ApiResponse(this.data, this.message);
@@ -25,6 +27,8 @@ class ApiClient {
     required SessionExpiredCallback onSessionExpired,
     HttpClientAdapter? adapter,
     DateTime Function()? clock,
+    PinningConfig pinning = PinningConfig.disabled,
+    ProxyDetector proxyDetector = const SystemProxyDetector(),
   }) : _store = store {
     BaseOptions options() => BaseOptions(
       baseUrl: baseUrl,
@@ -36,11 +40,14 @@ class ApiClient {
     );
     _dio = Dio(options());
     final refreshDio = Dio(options());
-    if (adapter != null) {
-      _dio.httpClientAdapter = adapter;
-      refreshDio.httpClientAdapter = adapter;
-    }
-    refreshDio.interceptors.add(DeviceHeadersInterceptor(store));
+    // A test adapter wins; otherwise the (optionally pinned) dart:io adapter.
+    final transport = adapter ?? createHttpClientAdapter(pinning);
+    _dio.httpClientAdapter = transport;
+    refreshDio.httpClientAdapter = transport;
+    final secureTransport = SecureTransportInterceptor(config: pinning, detector: proxyDetector);
+    refreshDio.interceptors
+      ..add(secureTransport)
+      ..add(DeviceHeadersInterceptor(store));
     auth = AuthInterceptor(
       dio: _dio,
       refreshDio: refreshDio,
@@ -49,6 +56,7 @@ class ApiClient {
       clock: clock,
     );
     _dio.interceptors
+      ..add(secureTransport)
       ..add(DeviceHeadersInterceptor(store))
       ..add(auth);
   }
@@ -183,6 +191,9 @@ class ApiClient {
 ApiException mapDioException(DioException e) {
   final inner = e.error;
   if (inner is ApiException) return inner;
+  if (inner is CertificatePinningException || inner is HandshakeException) {
+    return const ApiException(kind: ApiErrorKind.network, message: ErrorMessages.insecureConnection);
+  }
   switch (e.type) {
     case DioExceptionType.cancel:
       return ApiException.cancelled();
@@ -194,7 +205,7 @@ ApiException mapDioException(DioException e) {
     case DioExceptionType.connectionError:
       return ApiException.network();
     case DioExceptionType.badCertificate:
-      return const ApiException(kind: ApiErrorKind.network, message: 'اتصال امن به سرور برقرار نشد.');
+      return const ApiException(kind: ApiErrorKind.network, message: ErrorMessages.insecureConnection);
     case DioExceptionType.badResponse:
     case DioExceptionType.unknown:
       final res = e.response;

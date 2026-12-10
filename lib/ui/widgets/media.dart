@@ -153,15 +153,17 @@ class PrivateFileImage extends StatelessWidget {
     if (!AppConfig.isConfigured || token == null) return placeholder;
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
-      child: CachedNetworkImage(
-        imageUrl: AppConfig.fileUrl(fileId),
-        httpHeaders: {'Authorization': 'Bearer $token'},
-        cacheKey: 'private-$fileId',
+      // Private attachments (receipts, ticket files) are kept in memory only:
+      // unlike CachedNetworkImage they are never written to the on-disk cache
+      // in plaintext.
+      child: Image.network(
+        AppConfig.fileUrl(fileId),
+        headers: {'Authorization': 'Bearer $token'},
         width: size,
         height: size,
         fit: BoxFit.cover,
-        placeholder: (_, _) => placeholder,
-        errorWidget: (_, _, _) => placeholder,
+        frameBuilder: (_, child, frame, wasSync) => wasSync || frame != null ? child : placeholder,
+        errorBuilder: (_, _, _) => placeholder,
       ),
     );
   }

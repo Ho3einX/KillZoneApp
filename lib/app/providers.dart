@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/config/app_config.dart';
 import '../core/network/api_client.dart';
+import '../core/network/certificate_pinning.dart';
 import '../core/storage/session_store.dart';
 import '../data/repositories/auth_repository.dart';
 import '../data/repositories/community_repository.dart';
@@ -12,6 +13,9 @@ import '../data/repositories/uploads_repository.dart';
 import '../data/repositories/wallet_repository.dart';
 import 'session.dart';
 
+/// TLS pinning settings from `--dart-define` (off unless a pin is supplied).
+final pinningConfigProvider = Provider<PinningConfig>((ref) => PinningConfig.fromEnvironment());
+
 final sessionStoreProvider = Provider<SessionStore>((ref) => SecureSessionStore());
 
 final apiClientProvider = Provider<ApiClient>((ref) {
@@ -19,6 +23,7 @@ final apiClientProvider = Provider<ApiClient>((ref) {
     baseUrl: AppConfig.normalizedBaseUrl,
     store: ref.watch(sessionStoreProvider),
     onSessionExpired: (reason) => ref.read(sessionProvider.notifier).expired(reason),
+    pinning: ref.watch(pinningConfigProvider),
   );
 });
 

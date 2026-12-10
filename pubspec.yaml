@@ -9,6 +9,8 @@ environment:
 
 dependencies:
   cached_network_image: ^4.1.1
+  crypto: ^3.0.8
+  cryptography: ^2.9.0
   cupertino_ui: ^1.1.7
   cupertino_icons: ^1.0.9
   dio: ^5.11.1

@@ -134,6 +134,8 @@ class AuthInterceptor extends Interceptor {
         onSessionExpired(error);
         throw error;
       }
+      final inner = e.error;
+      if (inner is ApiException) throw inner;
       if (e.type == DioExceptionType.connectionTimeout ||
           e.type == DioExceptionType.receiveTimeout ||
           e.type == DioExceptionType.sendTimeout) {

@@ -23,8 +23,26 @@ abstract interface class SessionStore {
   Future<String> deviceId();
 }
 
+/// Hardened options for every secure-storage read/write in the app.
+///
+/// * Android: values are AES-256-GCM encrypted with a key wrapped by the
+///   hardware-backed Android Keystore (flutter_secure_storage 10+ replaced the
+///   deprecated Jetpack EncryptedSharedPreferences with this scheme). Backups do
+///   not carry the data across devices (`migrateWithBackup: false`), and an
+///   unreadable store (e.g. restored without its Keystore key) is reset instead
+///   of crashing.
+/// * iOS: Keychain items are readable after the first unlock following a reboot
+///   (so a background token refresh works) and never leave this device
+///   (`first_unlock_this_device`, not synced to iCloud Keychain). Items written
+///   by older builds with the default `unlocked` level are still found: the
+///   plugin searches every accessibility level on read.
+const kSecureStorage = FlutterSecureStorage(
+  aOptions: AndroidOptions(resetOnError: true, migrateOnAlgorithmChange: true, migrateWithBackup: false),
+  iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device, synchronizable: false),
+);
+
 class SecureSessionStore implements SessionStore {
-  SecureSessionStore([FlutterSecureStorage? storage]) : _storage = storage ?? const FlutterSecureStorage();
+  SecureSessionStore([FlutterSecureStorage? storage]) : _storage = storage ?? kSecureStorage;
 
   static const _kAccess = 'kz.access_token';
   static const _kRefresh = 'kz.refresh_token';

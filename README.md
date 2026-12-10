@@ -18,6 +18,7 @@ The whole interface is Persian and right-to-left. Every screen is backed by the 
 - [Sign-in flow](#sign-in-flow)
 - [Seating and team invitations](#seating-and-team-invitations)
 - [Release build and signing](#release-build-and-signing)
+- [Security hardening](#security-hardening)
 - [Asset organization](#asset-organization)
 - [Implemented API features](#implemented-api-features)
 - [Excluded screens and why](#excluded-screens-and-why)
@@ -202,6 +203,17 @@ flutter build apk --release --split-per-abi --dart-define=API_BASE_URL=https://a
 flutter build apk --release --dart-define=API_BASE_URL=https://api.killzone.ir/api/v1
 apksigner verify --print-certs build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
 ```
+
+Store builds are obfuscated (`--obfuscate --split-debug-info=build/symbols/...`). Use `tool/build_release.sh appbundle|apk|ipa` or the commands in [docs/BUILD_RELEASE.md](docs/BUILD_RELEASE.md), and archive the symbol files per release.
+
+## Security hardening
+
+Details in [docs/SECURITY.md](docs/SECURITY.md).
+
+- **TLS public-key pinning**, off by default. Turn it on with `--dart-define=PINNING_ENABLED=true --dart-define=API_PINS=sha256/<LIVE_PIN>,sha256/<BACKUP_PIN>` (optional `API_PINNED_HOSTS`, default: the `API_BASE_URL` host). With no valid pin the app keeps normal certificate validation.
+- **Proxy detection**: while pinning is active, API calls fail with a Persian error when a system or environment proxy is set (`BLOCK_PROXY=false` allows it).
+- **Data at rest**: tokens stay in `flutter_secure_storage` with Android Keystore AES-GCM and iOS `first_unlock_this_device` Keychain options; private attachments are not written to the disk image cache; `EncryptedCache` (AES-256-GCM, key in secure storage) is the path for any future on-disk cache.
+- **Obfuscated release builds**: [docs/BUILD_RELEASE.md](docs/BUILD_RELEASE.md).
 
 ## Asset organization
 
