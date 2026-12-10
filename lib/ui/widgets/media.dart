@@ -188,19 +188,24 @@ class ServerImage extends StatelessWidget {
   const ServerImage({
     super.key,
     required this.fileId,
-    required this.fallbackAsset,
+    this.fallbackAsset,
+    this.fallback,
     this.fit = BoxFit.cover,
     this.headers,
-  });
+  }) : assert(fallbackAsset != null || fallback != null);
 
   final String? fileId;
-  final String fallbackAsset;
+  final String? fallbackAsset;
+
+  /// Shown instead of [fallbackAsset] while loading, on error and offline.
+  final Widget? fallback;
   final BoxFit fit;
   final Map<String, String>? headers;
 
   @override
   Widget build(BuildContext context) {
-    final fallback = Image.asset(fallbackAsset, fit: fit, width: double.infinity, height: double.infinity);
+    final fallback =
+        this.fallback ?? Image.asset(fallbackAsset!, fit: fit, width: double.infinity, height: double.infinity);
     final id = fileId;
     if (id == null || id.isEmpty || !AppConfig.isConfigured) return fallback;
     return CachedNetworkImage(

@@ -16,6 +16,8 @@ import '../../ui/widgets/glass.dart';
 import '../../ui/widgets/media.dart';
 import '../../ui/widgets/states.dart';
 import '../home/brand_bar.dart';
+import '../ranks/rank_ladder.dart';
+import '../ranks/rank_widgets.dart';
 import 'profile_providers.dart';
 import '../../ui/icons.dart';
 
@@ -45,6 +47,7 @@ class ProfileScreen extends ConsumerWidget {
       child: KzRefresh(
         onRefresh: () async {
           ref.invalidate(myRankProvider);
+          ref.invalidate(tiersProvider);
           ref.invalidate(myBadgesProvider);
           ref.invalidate(pendingInvitationsProvider);
           final user = await ref.refresh(meProvider.future);
@@ -63,6 +66,8 @@ class ProfileScreen extends ConsumerWidget {
                   sliver: SliverList.list(
                     children: [
                       _Hero(user: user, rank: rank.value),
+                      const SizedBox(height: 12),
+                      const ProfileRankSection(),
                       const SizedBox(height: 12),
                       _Stats(
                         user: user,

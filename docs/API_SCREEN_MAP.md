@@ -30,7 +30,7 @@ Shared endpoints that admins also use (`/sessions`, `/uploads`, `/files`, `/rank
 | Room invitations | `GET /room-invitations`, `POST /room-invitations/{id}/accept`, `POST /room-invitations/{id}/reject` | Team inbox | team_inbox |
 | Teams | `GET /teams`, `POST /teams`, `POST /teams/join`, `GET /teams/{id}`, `DELETE /teams/{id}`, `GET /teams/{id}/join-requests`, approve/reject join request, `POST /teams/{id}/invite-code/regenerate`, `POST /teams/{id}/transfer-leader`, `DELETE /teams/{id}/members/{uid}`, `POST /teams/{id}/leave`, `GET /teams/{id}/leave-requests`, approve/reject leave request | My teams (new), Create team (new sheet), Join by invite code (new sheet), Team management | team_manage |
 | Results | `GET /rooms/{id}/results` | Results | results |
-| Rankings | `GET /rankings/tiers`, `GET /rankings/tiers/{id}/leaderboard`, `GET /rankings/me`, `GET /rankings/score-history` | Leaderboard (current season, per tier), Match history (score history), Profile rank chip | leaderboard, match_history |
+| Rankings | `GET /rankings/tiers`, `GET /rankings/tiers/{id}/leaderboard`, `GET /rankings/me`, `GET /rankings/score-history` | Leaderboard (current season, per tier, your badge on top), Match history (score history), Profile rank chip and rank section, Rank ladder (`/ranks`, tiers + me) | leaderboard, match_history |
 | Seasons | `GET /seasons/current`, `GET /seasons`, `GET /seasons/{id}/leaderboard` | Leaderboard header (season name and dates), Past seasons tab and archived leaderboard (new) | leaderboard |
 | Badges | `GET /me/badges` | Profile achievements | profile |
 | Wallet | `GET /wallet`, `GET /wallet/transactions` | Wallet (balances, ledger with type filter and paging) | wallet |

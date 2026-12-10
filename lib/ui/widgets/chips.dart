@@ -59,11 +59,14 @@ class SegmentedTabs extends StatelessWidget {
 }
 
 class KzChoiceChip extends StatelessWidget {
-  const KzChoiceChip({super.key, required this.label, required this.selected, required this.onTap});
+  const KzChoiceChip({super.key, required this.label, required this.selected, required this.onTap, this.leading});
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
+
+  /// Optional small widget before the label, such as a tier badge.
+  final Widget? leading;
 
   @override
   Widget build(BuildContext context) {
@@ -76,16 +79,25 @@ class KzChoiceChip extends StatelessWidget {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
           height: 36,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: EdgeInsetsDirectional.only(start: leading == null ? 16 : 8, end: 16),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             gradient: selected ? KzColors.blueGradient : KzColors.glassButtonGradient,
             borderRadius: BorderRadius.circular(KzRadius.chip),
             border: Border.all(color: selected ? const Color(0x33FFFFFF) : KzColors.edge, width: 0.75),
           ),
-          child: Text(
-            label,
-            style: KzText.small.copyWith(color: selected ? Colors.white : KzColors.text, fontWeight: FontWeight.w600),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (leading != null) ...[leading!, const SizedBox(width: 6)],
+              Text(
+                label,
+                style: KzText.small.copyWith(
+                  color: selected ? Colors.white : KzColors.text,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -100,9 +112,13 @@ class ChipBar<T> extends StatelessWidget {
     required this.selected,
     required this.onChanged,
     this.padding = const EdgeInsets.symmetric(horizontal: 16),
+    this.leading,
   });
 
   final List<(T, String)> options;
+
+  /// Optional leading widget per option value.
+  final Widget? Function(T value)? leading;
   final T selected;
   final ValueChanged<T> onChanged;
   final EdgeInsetsGeometry padding;
@@ -120,6 +136,7 @@ class ChipBar<T> extends StatelessWidget {
           child: KzChoiceChip(
             label: options[i].$2,
             selected: options[i].$1 == selected,
+            leading: leading?.call(options[i].$1),
             onTap: () => onChanged(options[i].$1),
           ),
         ),

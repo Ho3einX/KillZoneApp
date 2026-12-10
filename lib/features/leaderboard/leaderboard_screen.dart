@@ -10,14 +10,13 @@ import '../../ui/widgets/chips.dart';
 import '../../ui/widgets/glass.dart';
 import '../../ui/widgets/media.dart';
 import '../../ui/widgets/paged_list.dart';
+import '../../ui/widgets/rank_badge.dart';
 import '../../ui/widgets/states.dart';
 import '../home/brand_bar.dart';
 import '../profile/profile_providers.dart';
+import '../ranks/rank_ladder.dart';
+import '../ranks/rank_widgets.dart';
 import '../../ui/icons.dart';
-
-final tiersProvider = FutureProvider.autoDispose<List<RankTier>>(
-  (ref) => ref.watch(rankingsRepositoryProvider).tiers(),
-);
 
 final currentSeasonProvider = FutureProvider.autoDispose<Season>(
   (ref) => ref.watch(rankingsRepositoryProvider).currentSeason(),
@@ -85,6 +84,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                 child: Text('رتبه‌بندی', style: KzText.title.copyWith(fontSize: 24)),
               ),
             ),
+            const SliverToBoxAdapter(child: LeaderboardMyRankCard()),
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -118,6 +118,10 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                     SliverToBoxAdapter(
                       child: ChipBar<int?>(
                         options: [for (final t in items) (t.id, t.name)],
+                        leading: (id) {
+                          final tier = items.where((t) => t.id == id).firstOrNull;
+                          return tier == null ? null : RankBadge(tier, size: 22, animate: false);
+                        },
                         selected: tierId,
                         onChanged: (id) => setState(() => _tierId = id),
                       ),
@@ -422,7 +426,10 @@ class TierPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(KzIcons.shield, size: 11, color: KzColors.link),
+          if (RankBadgeAssets.artForName(name) == null)
+            const Icon(KzIcons.shield, size: 11, color: KzColors.link)
+          else
+            RankBadge.named(name, size: 15),
           const SizedBox(width: 3),
           Flexible(
             child: Text(

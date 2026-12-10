@@ -15,6 +15,8 @@ import '../features/profile/match_history_screen.dart';
 import '../features/profile/player_profile_screen.dart';
 import '../features/profile/privacy_screen.dart';
 import '../features/profile/profile_screen.dart';
+import '../features/ranks/rank_ladder_screen.dart';
+import '../features/ranks/rank_widgets.dart';
 import '../features/rooms/lobby_screen.dart';
 import '../features/rooms/my_rooms_screen.dart';
 import '../features/rooms/results_screen.dart';
@@ -109,6 +111,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       page('/settings', (_) => const SettingsScreen()),
       page('/player/:id', (s) => PlayerProfileScreen(userId: s.pathParameters['id']!)),
       page('/match-history', (_) => const MatchHistoryScreen()),
+      page(rankLadderRoute, (_) => const RankLadderScreen()),
       page('/season/:id', (s) => SeasonLeaderboardScreen(seasonId: int.tryParse(s.pathParameters['id'] ?? '') ?? 0)),
       page('/support', (_) => const SupportScreen()),
       page('/support/new', (_) => const NewTicketScreen()),

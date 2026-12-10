@@ -33,6 +33,7 @@ Version `1.0.0+1`, tag `v1.0.0`. Signed release APKs per ABI (`arm64-v8a`, `arme
 - Lobby redesigned from the Figma Room and Room Multi frames: a player header with the framed avatar, name, copyable UID and the room tagline with its capacity bar; Battle Royale rooms show `TM | n` slot cards with plain square avatars, corner-bracket empty seats, the rank frame only on your own seat and a slightly lighter fill on your own team's card; multiplayer rooms show each slot as a blue or red team panel, five-player teams seated three over two as in the Figma Teammates frame, with the angular VS divider when two teams face each other.
 - Sit as a team (multiplayer rooms): invite one player, a team member or anyone else, to the free seat next to you; the invitee accepts or rejects from the invitation inbox, which shows who invited them.
 - Step-by-step profile completion after the first sign-in.
+- Animated rank badges (wood, bronze, silver, gold, legendary) and a rank ladder: the profile shows your badge big with progress to the next tier and every tier in a strip, «مشاهده همه رتبه‌ها» opens the full ladder (`/ranks`, highest tier first, earned tiers animated, your tier highlighted, higher tiers locked with the points still needed), and the leaderboard shows your badge at the top and a badge on each tier chip. Badges show the still image when the system asks to reduce motion.
 - Cupertino icons app-wide with filled icons for the active tab, a 3D skull crosshair launcher icon, adaptive icon and launch screen.
 - Banners, the skull avatar, the avatar frame and the background re-exported from the original Figma image fills where they are sharper than the earlier Real-ESRGAN upscales, stored as WebP (quality 90); the background covers the screen instead of tiling.
 - Release builds are signed with the KILLZONE release key.
@@ -223,10 +224,11 @@ assets/
 └── images/
     ├── avatars/              the four avatar artworks, the gold and blue rank frames and the empty seat bracket
     ├── background/           the dark pattern drawn behind every screen, scaled to cover it
-    └── banners/              room artwork per game type (battle royale, multiplayer) and team format
+    ├── banners/              room artwork per game type (battle royale, multiplayer) and team format
+    └── ranks/                tier badges: <rank>.webp animated, <rank>.png still, <rank>_locked.png and <rank>_locked.webp
 ```
 
-The banners, the skull avatar, the gold avatar frame and the background pattern are the original image fills from the Figma file (the banners with Figma's exposure and saturation filters applied), stored as WebP at quality 90. The other three avatars stay as the earlier Real-ESRGAN 3x upscales because Figma only holds 158 px versions of them, and `pattern_blur.webp` is unchanged. `frame_blue.webp` (your own seat) and `seat_empty.webp` (empty Battle Royale seat) come from the Figma Room frame. Room, banner and badge images uploaded by staff are loaded from `GET /files/{id}`; the bundled banners are the fallback while they load or when a room has no image.
+The banners, the skull avatar, the gold avatar frame and the background pattern are the original image fills from the Figma file (the banners with Figma's exposure and saturation filters applied), stored as WebP at quality 90. The other three avatars stay as the earlier Real-ESRGAN 3x upscales because Figma only holds 158 px versions of them, and `pattern_blur.webp` is unchanged. `frame_blue.webp` (your own seat) and `seat_empty.webp` (empty Battle Royale seat) come from the Figma Room frame. The rank badges are re-encoded from the 512 px design masters to 256 px lossy animated WebP (30 frames at 80 ms, each frame blending two of the 60 master frames so the loop stays seamless; colour quality 72 with lossless alpha quantised to 64 levels to keep the glow free of banding), 350–500 KB each. A tier maps to its art by `order` 1–5 first, then by name, and unknown tiers get a generic badge; a tier's `icon_file_id`, when set, is shown instead with the bundled art as fallback. Room, banner and badge images uploaded by staff are loaded from `GET /files/{id}`; the bundled banners are the fallback while they load or when a room has no image.
 
 ## Implemented API features
 
@@ -241,7 +243,7 @@ The banners, the skull avatar, the gold avatar frame and the background pattern 
 | Room invitations | `GET /room-invitations`, `POST /room-invitations/{id}/accept`, `/reject` | Team inbox |
 | Teams | `GET/POST /teams`, `POST /teams/join`, `GET/DELETE /teams/{id}`, join requests and approve/reject, invite-code regenerate, transfer leader, remove member, leave, leave requests and approve/reject | My teams, Create team, Join team, Team management |
 | Results | `GET /rooms/{id}/results` | Results |
-| Rankings and seasons | `GET /rankings/tiers`, `/rankings/tiers/{id}/leaderboard`, `/rankings/me`, `/rankings/score-history`, `/seasons/current`, `/seasons`, `/seasons/{id}/leaderboard` | Leaderboard, Past seasons, Match history |
+| Rankings and seasons | `GET /rankings/tiers`, `/rankings/tiers/{id}/leaderboard`, `/rankings/me`, `/rankings/score-history`, `/seasons/current`, `/seasons`, `/seasons/{id}/leaderboard` | Leaderboard, Past seasons, Match history, Profile rank section, Rank ladder |
 | Wallet | `GET /wallet`, `/wallet/transactions`, `GET/POST /wallet/card`, `GET /deposits/info`, `GET/POST /deposits`, `GET /deposits/{id}`, `GET/POST /withdrawals`, `POST /withdrawals/{id}/cancel` | Wallet, Deposit, Withdraw, Bank card |
 | Notifications | `GET /notifications`, `/notifications/unread-count`, `POST /notifications/read-all`, `/notifications/{id}/read` | Notifications, unread badge (polling) |
 | Tickets | `GET /ticket-categories`, `GET/POST /tickets`, `GET /tickets/{id}`, `POST /tickets/{id}/messages`, `/cancel`, `/close` | Support, New ticket, Ticket conversation |
