@@ -41,6 +41,7 @@ flutter:
     - assets/images/banners/
     - assets/images/logo/
     - assets/images/ranks/
+    - assets/images/coin/
     - assets/fonts/vazirmatn/OFL.txt
 
   fonts:

@@ -8,17 +8,22 @@ import '../../app/providers.dart';
 import '../../core/format/persian.dart';
 import '../../data/models/home.dart';
 import '../../data/models/misc.dart';
+import '../../data/models/ranking.dart';
 import '../../data/models/room.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets/chips.dart';
 import '../../ui/widgets/feedback.dart';
 import '../../ui/widgets/glass.dart';
 import '../../ui/widgets/header.dart';
+import '../../ui/widgets/kz_coin.dart';
 import '../../ui/widgets/media.dart';
+import '../../ui/widgets/rank_badge.dart';
 import '../../ui/widgets/room_card.dart';
 import '../../ui/widgets/states.dart';
 import '../notifications/unread_provider.dart';
 import '../profile/profile_providers.dart';
+import '../ranks/rank_ladder.dart';
+import '../ranks/rank_widgets.dart';
 import 'brand_bar.dart';
 import '../../ui/icons.dart';
 
@@ -176,60 +181,85 @@ class _ProfilePanel extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
         child: Column(
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _BalancePill(amount: data.wallet.available, onTap: () => context.push('/deposit')),
-                const Spacer(),
-                Flexible(
-                  flex: 4,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(profile.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: KzText.headline),
-                      if (codmUid != null && codmUid.isNotEmpty)
-                        GestureDetector(
-                          onTap: () async {
-                            await Clipboard.setData(ClipboardData(text: codmUid));
-                            if (context.mounted) context.showSuccess('شناسهٔ بازی کپی شد.');
-                          },
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(KzIcons.copy, size: 12, color: KzColors.textMuted),
-                              const SizedBox(width: 4),
-                              Flexible(
-                                child: Text(
-                                  codmUid,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  textDirection: TextDirection.ltr,
-                                  style: KzText.caption,
-                                ),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                // Narrow phones (320 px) get a smaller avatar; the pill takes
+                // its natural width up to a cap and the name column the rest.
+                final avatarSize = constraints.maxWidth < 300 ? 68.0 : 86.0;
+                final pillMax = (constraints.maxWidth - avatarSize - 20) * 0.58;
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: pillMax),
+                      child: BalancePill(amount: data.wallet.available, onTap: () => context.push('/deposit')),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            profile.displayName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: KzText.headline,
+                          ),
+                          if (codmUid != null && codmUid.isNotEmpty)
+                            GestureDetector(
+                              onTap: () async {
+                                await Clipboard.setData(ClipboardData(text: codmUid));
+                                if (context.mounted) context.showSuccess('شناسهٔ بازی کپی شد.');
+                              },
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(KzIcons.copy, size: 12, color: KzColors.textMuted),
+                                  const SizedBox(width: 4),
+                                  Flexible(
+                                    child: Text(
+                                      codmUid,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      textDirection: TextDirection.ltr,
+                                      style: KzText.caption,
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
-                        ),
-                      if (profile.rank != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: StatusPill(
-                              label: '${profile.rank!.name} · ${Fa.number(profile.score)} امتیاز',
-                              color: KzColors.gold,
                             ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                GestureDetector(
-                  onTap: () => context.go('/profile'),
-                  child: FramedAvatar(avatarKey: profile.avatar, size: 86),
-                ),
-              ],
+                          if (profile.rank != null && !rankingsDisabled(ref))
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Flexible(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        '${Fa.number(profile.score)} امتیاز',
+                                        maxLines: 1,
+                                        style: KzText.small.copyWith(color: KzColors.gold, fontWeight: FontWeight.w700),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  HomeRankBadge(tier: profile.rank!),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    GestureDetector(
+                      onTap: () => context.go('/profile'),
+                      child: FramedAvatar(avatarKey: profile.avatar, size: avatarSize),
+                    ),
+                  ],
+                );
+              },
             ),
             if (data.banners.isNotEmpty) ...[
               const SizedBox(height: 10),
@@ -250,8 +280,35 @@ class _ProfilePanel extends ConsumerWidget {
   }
 }
 
-class _BalancePill extends StatelessWidget {
-  const _BalancePill({required this.amount, required this.onTap});
+/// The player's tier badge beside the home avatar; tapping it opens the rank
+/// ladder. Unknown tiers get [RankBadge]'s generic badge.
+class HomeRankBadge extends StatelessWidget {
+  const HomeRankBadge({super.key, required this.tier, this.size = 32});
+
+  final RankTier tier;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'رتبهٔ شما: ${tier.name}',
+      hint: 'نمایش نردبان رتبه‌ها',
+      excludeSemantics: true,
+      child: GestureDetector(
+        key: const ValueKey('home-rank-badge'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => context.push(rankLadderRoute),
+        child: RankBadge(tier, size: size, glow: true),
+      ),
+    );
+  }
+}
+
+/// Wallet balance: «amount · coin · تومان» (read right to left) and the
+/// deposit button.
+class BalancePill extends StatelessWidget {
+  const BalancePill({super.key, required this.amount, required this.onTap});
 
   final int amount;
   final VoidCallback onTap;
@@ -260,7 +317,7 @@ class _BalancePill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: 34,
-      padding: const EdgeInsetsDirectional.only(start: 4, end: 4),
+      padding: const EdgeInsetsDirectional.only(start: 10, end: 4),
       decoration: BoxDecoration(
         color: const Color(0x66000000),
         borderRadius: BorderRadius.circular(17),
@@ -269,14 +326,31 @@ class _BalancePill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 26,
-            height: 26,
-            decoration: const BoxDecoration(shape: BoxShape.circle, gradient: KzColors.goldGradient),
-            child: const Icon(KzIcons.dollarSign, size: 15, color: Color(0xFF5A3A00)),
+          Flexible(
+            child: Semantics(
+              label: 'موجودی ${Fa.toman(amount)}',
+              excludeSemantics: true,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Row(
+                  key: const ValueKey('balance-amount'),
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Text(Fa.number(amount), style: KzText.body.copyWith(fontWeight: FontWeight.w800)),
+                    const SizedBox(width: 3),
+                    const KzCoin(size: 20),
+                    const SizedBox(width: 3),
+                    Text(
+                      'تومان',
+                      style: KzText.caption.copyWith(color: KzColors.gold, fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
-          const SizedBox(width: 6),
-          Text(Fa.number(amount), style: KzText.body.copyWith(fontWeight: FontWeight.w800)),
           const SizedBox(width: 6),
           Semantics(
             button: true,
