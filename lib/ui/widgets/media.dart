@@ -13,10 +13,92 @@ abstract final class AvatarArt {
     'assets/images/avatars/avatar_agent.webp',
   ];
 
-  static String assetFor(String key) {
-    final number = int.tryParse(key.replaceAll(RegExp(r'[^0-9]'), ''));
-    if (number == null || number < 1) return _art.first;
+  static String assetFor(String key) => tryAssetFor(key) ?? _art.first;
+
+  /// The bundled art for an approved avatar key such as `avatar_03`, or null
+  /// when the key is empty or carries no avatar number.
+  static String? tryAssetFor(String? key) {
+    final number = int.tryParse((key ?? '').replaceAll(RegExp(r'[^0-9]'), ''));
+    if (number == null || number < 1) return null;
     return _art[(number - 1) % _art.length];
+  }
+}
+
+/// A player's avatar for rankings: the bundled art for the approved avatar key,
+/// or the player's initials when the key is missing or unknown.
+class PlayerAvatar extends StatelessWidget {
+  const PlayerAvatar({
+    super.key,
+    required this.avatarKey,
+    required this.name,
+    this.size = 40,
+    this.ring,
+    this.ringWidth = 2,
+    this.glow,
+  });
+
+  final String? avatarKey;
+  final String name;
+  final double size;
+  final Gradient? ring;
+  final double ringWidth;
+  final Color? glow;
+
+  static String initials(String name) {
+    final words = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    if (words.isEmpty) return '؟';
+    String first(String w) => String.fromCharCode(w.runes.first).toUpperCase();
+    if (words.length == 1) return first(words.first);
+    // A zero-width non-joiner keeps two Persian initials from joining into a word.
+    return '${first(words[0])}\u200c${first(words[1])}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final asset = AvatarArt.tryAssetFor(avatarKey);
+    final fallback = Container(
+      key: const ValueKey('avatar-initials'),
+      alignment: Alignment.center,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF274A8F), Color(0xFF101C3A)],
+        ),
+      ),
+      child: Text(
+        initials(name),
+        textDirection: TextDirection.rtl,
+        style: KzText.bodyStrong.copyWith(fontSize: size * 0.36, height: 1.1, fontWeight: FontWeight.w800),
+      ),
+    );
+    final face = ClipOval(
+      child: SizedBox.square(
+        dimension: size,
+        child: asset == null
+            ? fallback
+            : Image.asset(
+                asset,
+                fit: BoxFit.cover,
+                cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).round(),
+                semanticLabel: 'آواتار $name',
+                errorBuilder: (_, _, _) => fallback,
+              ),
+      ),
+    );
+    return Container(
+      padding: EdgeInsets.all(ringWidth),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: ring ?? const LinearGradient(colors: [Color(0x59FFFFFF), Color(0x26FFFFFF)]),
+        boxShadow: glow == null ? null : [BoxShadow(color: glow!, blurRadius: size * 0.35, spreadRadius: -2)],
+      ),
+      child: Container(
+        padding: const EdgeInsets.all(1.5),
+        decoration: const BoxDecoration(shape: BoxShape.circle, color: KzColors.background),
+        child: face,
+      ),
+    );
   }
 }
 

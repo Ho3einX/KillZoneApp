@@ -166,6 +166,7 @@ class _TierBoard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final board = ref.watch(tierLeaderboardProvider(tierId));
+    final myId = ref.watch(meProvider).value?.id;
     return AsyncSliverBody<TierLeaderboard>(
       value: board,
       onRetry: () => ref.invalidate(tierLeaderboardProvider(tierId)),
@@ -178,13 +179,16 @@ class _TierBoard extends ConsumerWidget {
               child: EmptyView(title: 'هنوز بازیکنی در این رده نیست', icon: KzIcons.users),
             )
           else ...[
-            SliverToBoxAdapter(child: Podium(entries: top)),
+            SliverToBoxAdapter(
+              child: Podium(entries: top, myId: myId),
+            ),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
               sliver: SliverList.separated(
                 itemCount: rest.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 8),
-                itemBuilder: (context, i) => LeaderRow(entry: rest[i]),
+                itemBuilder: (context, i) =>
+                    LeaderRow(entry: rest[i], tierName: b.tier.name, isMe: myId != null && rest[i].id == myId),
               ),
             ),
           ],
@@ -232,27 +236,53 @@ class _TierBoard extends ConsumerWidget {
   }
 }
 
+/// Medal colours for the top three places.
+abstract final class PodiumStyle {
+  static LinearGradient gradientFor(int position) => switch (position) {
+    1 => KzColors.goldGradient,
+    2 => KzColors.silverGradient,
+    _ => KzColors.bronzeGradient,
+  };
+
+  static Color colorFor(int position) => switch (position) {
+    1 => KzColors.gold,
+    2 => KzColors.silverTop,
+    _ => KzColors.bronzeTop,
+  };
+
+  /// Pedestal height of a podium slot (1 = winner).
+  static double stepHeight(int slot) => switch (slot) {
+    1 => 92,
+    2 => 68,
+    _ => 50,
+  };
+}
+
+/// The top three as a stepped podium: 1st in the centre and tallest, 2nd on
+/// the start (right in RTL) side and lower, 3rd on the end side and lowest.
+/// Slots follow list order so the podium always fills from the winner out.
 class Podium extends StatelessWidget {
-  const Podium({super.key, required this.entries});
+  const Podium({super.key, required this.entries, this.myId});
 
   final List<LeaderboardEntry> entries;
+  final String? myId;
 
   @override
   Widget build(BuildContext context) {
-    LeaderboardEntry? at(int position) => entries.where((e) => e.position == position).firstOrNull;
-    final order = [at(2), at(1), at(3)];
+    LeaderboardEntry? slot(int i) => i < entries.length ? entries[i] : null;
+    final order = [(2, slot(1)), (1, slot(0)), (3, slot(2))];
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          for (final e in order)
+          for (final (place, e) in order)
             Expanded(
               child: e == null
                   ? const SizedBox.shrink()
                   : Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: _PodiumCard(entry: e),
+                      child: _PodiumStep(entry: e, slot: place, isMe: myId != null && e.id == myId),
                     ),
             ),
         ],
@@ -261,62 +291,183 @@ class Podium extends StatelessWidget {
   }
 }
 
-class _PodiumCard extends StatelessWidget {
-  const _PodiumCard({required this.entry});
+class _PodiumStep extends StatelessWidget {
+  const _PodiumStep({required this.entry, required this.slot, required this.isMe});
 
   final LeaderboardEntry entry;
+  final int slot;
+  final bool isMe;
 
   @override
   Widget build(BuildContext context) {
-    final first = entry.position == 1;
-    final gradient = switch (entry.position) {
-      1 => KzColors.goldGradient,
-      2 => KzColors.silverGradient,
-      _ => KzColors.bronzeGradient,
-    };
+    final first = slot == 1;
+    final medal = PodiumStyle.colorFor(slot);
+    final avatarSize = first ? 72.0 : 58.0;
     return GestureDetector(
+      key: ValueKey('podium-${entry.id}'),
+      behavior: HitTestBehavior.opaque,
       onTap: () => context.push('/player/${entry.id}'),
-      child: GlassCard(
-        tint: first ? GlassTint.gold : GlassTint.none,
-        borderColor: first ? const Color(0x80FFC53D) : null,
-        padding: EdgeInsets.fromLTRB(8, first ? 18 : 12, 8, 14),
-        child: Column(
-          children: [
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                KzAvatar(avatarKey: entry.avatar, size: first ? 64 : 56),
-                PositionedDirectional(
-                  bottom: -4,
-                  start: -2,
-                  child: Container(
-                    width: 22,
-                    height: 22,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: gradient,
-                      border: Border.all(color: KzColors.background, width: 1.5),
-                    ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (first) const Icon(KzIcons.trophy, color: KzColors.gold, size: 22),
+          if (first) const SizedBox(height: 4),
+          Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.bottomCenter,
+            children: [
+              PlayerAvatar(
+                avatarKey: entry.avatar,
+                name: entry.displayName,
+                size: avatarSize,
+                ring: isMe ? KzColors.blueGradient : PodiumStyle.gradientFor(slot),
+                ringWidth: first ? 3 : 2.5,
+                glow: (isMe ? KzColors.blueLight : medal).withValues(alpha: first ? 0.55 : 0.35),
+              ),
+              if (isMe) const Positioned(bottom: -8, child: _MeTag()),
+            ],
+          ),
+          SizedBox(height: isMe ? 12 : 8),
+          Text(
+            entry.displayName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: KzText.bodyStrong.copyWith(fontSize: first ? 14 : 13),
+          ),
+          Text(
+            entry.score == null ? 'امتیاز پنهان' : '${Fa.number(entry.score!)} امتیاز',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: KzText.caption.copyWith(color: first ? KzColors.gold : KzColors.link, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            key: ValueKey('podium-step-$slot'),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
+            child: Container(
+              height: PodiumStyle.stepHeight(slot),
+              width: double.infinity,
+              decoration: BoxDecoration(
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    medal.withValues(alpha: first ? 0.30 : 0.22),
+                    const Color(0x0AFFFFFF),
+                  ],
+                ),
+                border: Border.all(color: KzColors.edgeSoft),
+              ),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: 3,
+                    child: DecoratedBox(decoration: BoxDecoration(gradient: PodiumStyle.gradientFor(slot))),
+                  ),
+                  ShaderMask(
+                    blendMode: BlendMode.srcIn,
+                    shaderCallback: (rect) => PodiumStyle.gradientFor(slot).createShader(rect),
                     child: Text(
                       Fa.digits(entry.position),
-                      style: KzText.caption.copyWith(
-                        color: const Color(0xFF1A1206),
-                        fontWeight: FontWeight.w800,
-                        height: 1.1,
-                      ),
+                      style: KzText.display.copyWith(fontSize: first ? 40 : (slot == 2 ? 32 : 26), height: 1),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-            const SizedBox(height: 8),
-            Text(entry.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: KzText.bodyStrong),
-            Text(
-              entry.score == null ? 'امتیاز پنهان' : '${Fa.number(entry.score!)} امتیاز',
-              style: KzText.caption.copyWith(color: first ? KzColors.gold : KzColors.link, fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MeTag extends StatelessWidget {
+  const _MeTag();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+      decoration: BoxDecoration(gradient: KzColors.blueGradient, borderRadius: BorderRadius.circular(KzRadius.pill)),
+      child: Text(
+        'شما',
+        style: KzText.caption.copyWith(color: Colors.white, fontWeight: FontWeight.w800, height: 1.4),
+      ),
+    );
+  }
+}
+
+/// A rank tier label, e.g. «طلا».
+class TierPill extends StatelessWidget {
+  const TierPill({super.key, required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+      decoration: BoxDecoration(
+        color: const Color(0x1F4A86FF),
+        borderRadius: BorderRadius.circular(KzRadius.pill),
+        border: Border.all(color: const Color(0x404A86FF)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(KzIcons.shield, size: 11, color: KzColors.link),
+          const SizedBox(width: 3),
+          Flexible(
+            child: Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: KzText.caption.copyWith(color: KzColors.link, fontWeight: FontWeight.w600, height: 1.5),
             ),
-          ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RankBadge extends StatelessWidget {
+  const _RankBadge({required this.position});
+
+  final int position;
+
+  @override
+  Widget build(BuildContext context) {
+    final medal = position >= 1 && position <= 3;
+    return Container(
+      width: 34,
+      height: 34,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(11),
+        gradient: medal ? PodiumStyle.gradientFor(position) : null,
+        color: medal ? null : const Color(0x14FFFFFF),
+        border: Border.all(color: medal ? const Color(0x33FFFFFF) : KzColors.edge),
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 3),
+          child: Text(
+            Fa.digits(position),
+            style: KzText.bodyStrong.copyWith(
+              color: medal ? const Color(0xFF1A1206) : KzColors.text,
+              fontWeight: FontWeight.w800,
+              height: 1.1,
+            ),
+          ),
         ),
       ),
     );
@@ -324,35 +475,66 @@ class _PodiumCard extends StatelessWidget {
 }
 
 class LeaderRow extends StatelessWidget {
-  const LeaderRow({super.key, required this.entry});
+  const LeaderRow({super.key, required this.entry, this.tierName, this.isMe = false});
 
   final LeaderboardEntry entry;
 
+  /// Tier label for boards where the whole list is one tier; an entry's own
+  /// `rank_name` wins when the API sends it.
+  final String? tierName;
+  final bool isMe;
+
   @override
   Widget build(BuildContext context) {
+    final tier = entry.rankName ?? tierName;
     return GlassCard(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      key: ValueKey('leader-row-${entry.id}'),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      tint: isMe ? GlassTint.blue : GlassTint.none,
+      borderColor: isMe ? const Color(0x994A86FF) : null,
       onTap: () => context.push('/player/${entry.id}'),
       child: Row(
         children: [
-          SizedBox(
-            width: 28,
-            child: Text(Fa.digits(entry.position), style: KzText.bodyStrong.copyWith(color: KzColors.textMuted)),
+          _RankBadge(position: entry.position),
+          const SizedBox(width: 10),
+          PlayerAvatar(
+            avatarKey: entry.avatar,
+            name: entry.displayName,
+            size: 40,
+            ring: isMe ? KzColors.blueGradient : null,
           ),
-          KzAvatar(avatarKey: entry.avatar, size: 36),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(entry.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: KzText.bodyStrong),
-                if (entry.rankName != null) Text(entry.rankName!, style: KzText.caption),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        entry.displayName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: KzText.bodyStrong,
+                      ),
+                    ),
+                    if (isMe) ...[const SizedBox(width: 6), const _MeTag()],
+                  ],
+                ),
+                if (tier != null && tier.isNotEmpty) ...[const SizedBox(height: 2), TierPill(name: tier)],
               ],
             ),
           ),
-          Text(
-            entry.score == null ? '—' : Fa.number(entry.score!),
-            style: KzText.headline.copyWith(color: KzColors.link, fontWeight: FontWeight.w800),
+          const SizedBox(width: 8),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                entry.score == null ? '—' : Fa.number(entry.score!),
+                style: KzText.headline.copyWith(color: KzColors.link, fontWeight: FontWeight.w800, height: 1.2),
+              ),
+              Text(entry.score == null ? 'پنهان' : 'امتیاز', style: KzText.caption.copyWith(height: 1.2)),
+            ],
           ),
         ],
       ),

@@ -10,6 +10,7 @@ import '../../ui/widgets/glass.dart';
 import '../../ui/widgets/header.dart';
 import '../../ui/widgets/paged_list.dart';
 import '../../ui/widgets/states.dart';
+import '../profile/profile_providers.dart';
 import 'leaderboard_screen.dart';
 import '../../ui/icons.dart';
 
@@ -52,6 +53,7 @@ class _SeasonLeaderboardScreenState extends ConsumerState<SeasonLeaderboardScree
   @override
   Widget build(BuildContext context) {
     final season = _season;
+    final myId = ref.watch(meProvider).value?.id;
     return KzScaffold(
       body: Column(
         children: [
@@ -75,7 +77,7 @@ class _SeasonLeaderboardScreenState extends ConsumerState<SeasonLeaderboardScree
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
                     separator: 8,
                     empty: const EmptyView(title: 'اطلاعاتی برای این فصل ثبت نشده است', icon: KzIcons.trophy),
-                    itemBuilder: (context, e, _) => LeaderRow(entry: e),
+                    itemBuilder: (context, e, _) => LeaderRow(entry: e, isMe: myId != null && e.id == myId),
                   ),
                 ],
               ),
