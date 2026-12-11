@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../ui/theme.dart';
 import '../features/update/update_gate.dart';
+import 'deep_link_controller.dart';
 import 'router.dart';
 
 class KillZoneApp extends ConsumerWidget {
@@ -15,6 +16,8 @@ class KillZoneApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
+    // Starts listening for deep links and keeps the listener alive.
+    ref.listen(deepLinkControllerProvider, (_, _) {});
     return MaterialApp.router(
       title: 'KILLZONE',
       debugShowCheckedModeBanner: false,

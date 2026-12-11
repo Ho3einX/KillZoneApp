@@ -11,11 +11,43 @@ import androidx.core.content.FileProvider
 import java.io.File
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    // Deep links (killzone://… and https://killzone.ir/app/…). Flutter's own
+    // deep linking is off in the manifest; the Dart side (DeepLinks) decides
+    // which screen a link opens, so the full URI, host included, goes there.
+    private var initialLink: String? = null
+    private var queuedLink: String? = null
+    private var linkSink: EventChannel.EventSink? = null
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        initialLink = linkFrom(intent)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "ir.killzone/deep_links")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    // Handed out once, so a restarted engine does not reopen it.
+                    "initialLink" -> {
+                        result.success(initialLink)
+                        initialLink = null
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, "ir.killzone/deep_links/events")
+            .setStreamHandler(object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
+                    linkSink = events
+                    queuedLink?.let { events.success(it) }
+                    queuedLink = null
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    linkSink = null
+                }
+            })
         // Read-only report of the device proxy, used by the Dart side to refuse
         // pinned API traffic while an interception proxy is configured.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "ir.killzone/network_security")
@@ -63,6 +95,22 @@ class MainActivity : FlutterActivity() {
                     result.error("failed", e.message, null)
                 }
             }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val link = linkFrom(intent) ?: return
+        val sink = linkSink
+        if (sink != null) sink.success(link) else queuedLink = link
+    }
+
+    private fun linkFrom(intent: Intent?): String? {
+        if (intent == null || intent.action != Intent.ACTION_VIEW) return null
+        // Reopened from Recents: the old link was already handled.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
+        val link = intent.dataString ?: return null
+        return if (link.length <= 2048) link else null
     }
 
     @Suppress("DEPRECATION")
