@@ -25,6 +25,32 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Deep links, custom scheme: killzone://room/42, killzone://settings.
+                 See docs/DEEP_LINKS.md for every supported path. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="killzone"/>
+            </intent-filter>
+            <!-- Android App Links: https://killzone.ir/app/room/42. Only /app
+                 belongs to the app; the rest of the site stays in the browser.
+                 Verified through https://killzone.ir/.well-known/assetlinks.json. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https"/>
+                <data android:host="killzone.ir"/>
+                <data android:host="www.killzone.ir"/>
+                <data android:path="/app"/>
+                <data android:pathPrefix="/app/"/>
+            </intent-filter>
+            <!-- Links reach Dart through the ir.killzone/deep_links channels
+                 with their host intact, so Flutter's own handling stays off. -->
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
         </activity>
         <provider
             android:name="androidx.core.content.FileProvider"
