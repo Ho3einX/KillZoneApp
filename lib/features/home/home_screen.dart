@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/services.dart';
@@ -165,17 +166,34 @@ class KzTextLinkButton extends StatelessWidget {
   );
 }
 
-/// Shape of the home profile panel: square where it meets the top of the
-/// screen, a wide dome at the bottom.
-const homePanelRadius = BorderRadius.vertical(bottom: Radius.circular(100));
+/// Shape of the home profile panel: a full-width rectangle, square where it
+/// meets the top of the screen, gently rounded at the bottom.
+const homePanelRadius = BorderRadius.vertical(bottom: Radius.circular(28));
 
 /// Key of the home profile panel's decorated box, for tests.
 const homePanelKey = ValueKey('home-profile-panel');
+
+/// Spacing inside the home profile panel, on an 8 pt grid.
+abstract final class _PanelSpace {
+  static const side = 16.0;
+  static const top = 16.0;
+  static const bottom = 24.0;
+  static const bottomWithBanners = 16.0;
+  static const avatarGap = 16.0;
+  static const pillGap = 8.0;
+  static const bannersTop = 16.0;
+  static const bannerGap = 8.0;
+}
 
 class _ProfilePanel extends ConsumerWidget {
   const _ProfilePanel({required this.data});
 
   final HomeData data;
+
+  static const _rankBadgeSize = 28.0;
+
+  /// Whether a name's first letter is Latin rather than Persian/Arabic.
+  static final _latinFirst = RegExp(r'^[^A-Za-z\u0600-\u06FF]*[A-Za-z]');
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -185,8 +203,6 @@ class _ProfilePanel extends ConsumerWidget {
     final profile = data.profile;
     final top = MediaQuery.paddingOf(context).top;
     final banners = data.banners.isNotEmpty;
-    // The 100 px bottom curve eats into the corners: keep the content in
-    // from the sides and lift it off the bottom so nothing is cut.
     return Container(
       key: homePanelKey,
       decoration: const BoxDecoration(
@@ -211,10 +227,22 @@ class _ProfilePanel extends ConsumerWidget {
               ),
             ),
             child: CustomPaint(
-              foregroundPainter: const _DomeEdgePainter(),
+              foregroundPainter: const _PanelEdgePainter(),
               child: Padding(
-                padding: EdgeInsets.fromLTRB(24, top + 12, 24, banners ? 28 : 40),
-                child: _panelContent(context, ref, profile, codmUid, gameName),
+                padding: EdgeInsets.only(
+                  top: top + _PanelSpace.top,
+                  bottom: banners ? _PanelSpace.bottomWithBanners : _PanelSpace.bottom,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: _PanelSpace.side),
+                      child: _header(context, ref, profile, codmUid, gameName),
+                    ),
+                    if (banners) ...[const SizedBox(height: _PanelSpace.bannersTop), _BannerRow(banners: data.banners)],
+                  ],
+                ),
               ),
             ),
           ),
@@ -223,113 +251,168 @@ class _ProfilePanel extends ConsumerWidget {
     );
   }
 
-  Widget _panelContent(BuildContext context, WidgetRef ref, HomeProfile profile, String? codmUid, String? gameName) {
+  /// Avatar, the player's name, game ID and rank, and the balance pill.
+  Widget _header(BuildContext context, WidgetRef ref, HomeProfile profile, String? codmUid, String? gameName) {
     final name = (gameName ?? '').trim().isNotEmpty ? gameName!.trim() : profile.name;
-    return Column(
-      children: [
-        LayoutBuilder(
-          builder: (context, constraints) {
-            // Narrow phones (320 px) get a smaller avatar; the pill takes
-            // its natural width up to a cap and the name column the rest.
-            final avatarSize = constraints.maxWidth < 300 ? 68.0 : 86.0;
-            final pillMax = (constraints.maxWidth - avatarSize - 20) * 0.58;
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: pillMax),
-                  child: BalancePill(amount: data.wallet.available, onTap: () => context.push('/deposit')),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
+    final hasUid = codmUid != null && codmUid.isNotEmpty;
+    final hasRank = profile.rank != null && !rankingsDisabled(ref);
+    final scoreText = '${Fa.number(profile.score)} امتیاز';
+    final scoreStyle = KzText.small.copyWith(color: KzColors.gold, fontWeight: FontWeight.w700);
+    final idStyle = KzText.caption.copyWith(height: 1.4);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Narrow phones (320 px) get a smaller avatar. The balance pill
+        // takes its natural width as long as the ID and rank rows still fit
+        // beside it; only the name gives way, with an ellipsis.
+        final avatarSize = constraints.maxWidth < 320 ? 64.0 : 80.0;
+        final rest = constraints.maxWidth - avatarSize - _PanelSpace.avatarGap - _PanelSpace.pillGap;
+        final scaler = MediaQuery.textScalerOf(context);
+        double textWidth(String text, TextStyle style) {
+          final painter = TextPainter(
+            text: TextSpan(text: text, style: style),
+            textDirection: TextDirection.ltr,
+            textScaler: scaler,
+            maxLines: 1,
+          )..layout();
+          final w = painter.width;
+          painter.dispose();
+          return w;
+        }
+
+        var infoMin = 72.0;
+        if (hasUid) infoMin = math.max(infoMin, _GameIdCopy.iconWidth + textWidth(codmUid, idStyle));
+        if (hasRank) infoMin = math.max(infoMin, textWidth(scoreText, scoreStyle) + 8 + _rankBadgeSize);
+        final pillMax = math.max(rest - infoMin, rest * 0.5);
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: pillMax),
+              child: BalancePill(amount: data.wallet.available, onTap: () => context.push('/deposit')),
+            ),
+            const SizedBox(width: _PanelSpace.pillGap),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  // Same height as the pill so the name and the balance
+                  // share one centre line.
+                  SizedBox(
+                    height: BalancePill.height,
+                    child: Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: Text(
                         name,
                         key: const ValueKey('home-game-name'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: KzText.headline,
+                        softWrap: false,
+                        // A Latin name reads left to right, so its ellipsis
+                        // lands at its end rather than its start.
+                        textDirection: _latinFirst.hasMatch(name) ? TextDirection.ltr : TextDirection.rtl,
+                        style: KzText.headline.copyWith(height: 1.3),
                       ),
-                      if (codmUid != null && codmUid.isNotEmpty)
-                        GestureDetector(
-                          onTap: () async {
-                            await Clipboard.setData(ClipboardData(text: codmUid));
-                            if (context.mounted) context.showSuccess('شناسهٔ بازی کپی شد.');
-                          },
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(KzIcons.copy, size: 12, color: KzColors.textMuted),
-                              const SizedBox(width: 4),
-                              Flexible(
-                                child: Text(
-                                  codmUid,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  textDirection: TextDirection.ltr,
-                                  style: KzText.caption,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      if (profile.rank != null && !rankingsDisabled(ref))
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Flexible(
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    '${Fa.number(profile.score)} امتیاز',
-                                    maxLines: 1,
-                                    style: KzText.small.copyWith(color: KzColors.gold, fontWeight: FontWeight.w700),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              HomeRankBadge(tier: profile.rank!),
-                            ],
-                          ),
-                        ),
-                    ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                GestureDetector(
-                  onTap: () => context.go('/profile'),
-                  child: FramedAvatar(avatarKey: profile.avatar, size: avatarSize),
-                ),
-              ],
-            );
-          },
-        ),
-        if (data.banners.isNotEmpty) ...[
-          const SizedBox(height: 10),
-          SizedBox(
-            height: 82,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              itemCount: data.banners.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 14),
-              itemBuilder: (context, i) => _BannerBubble(banner: data.banners[i]),
+                  if (hasUid) _GameIdCopy(uid: codmUid, style: idStyle),
+                  if (hasRank) ...[
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(scoreText, maxLines: 1, style: scoreStyle),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        HomeRankBadge(tier: profile.rank!, size: _rankBadgeSize),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
             ),
-          ),
-        ],
-      ],
+            const SizedBox(width: _PanelSpace.avatarGap),
+            GestureDetector(
+              onTap: () => context.go('/profile'),
+              child: FramedAvatar(avatarKey: profile.avatar, size: avatarSize),
+            ),
+          ],
+        );
+      },
     );
   }
 }
 
-/// The subtle stroke along the panel's curved bottom edge only; the top and
-/// sides meet the screen edge with no line.
-class _DomeEdgePainter extends CustomPainter {
-  const _DomeEdgePainter();
+/// The player's game ID; tapping it copies the ID.
+class _GameIdCopy extends StatelessWidget {
+  const _GameIdCopy({required this.uid, required this.style});
+
+  final String uid;
+  final TextStyle style;
+
+  /// Width of the copy icon and its gap.
+  static const iconWidth = 18.0;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () async {
+        await Clipboard.setData(ClipboardData(text: uid));
+        if (context.mounted) context.showSuccess('شناسهٔ بازی کپی شد.');
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(KzIcons.copy, size: 14, color: KzColors.textMuted),
+            const SizedBox(width: 4),
+            Flexible(
+              child: Text(
+                uid,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textDirection: TextDirection.ltr,
+                style: style,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The banner bubbles under the profile, evenly spaced. The row scrolls
+/// edge to edge and rests aligned with the header's side padding.
+class _BannerRow extends StatelessWidget {
+  const _BannerRow({required this.banners});
+
+  final List<HomeBanner> banners;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: _BannerBubble.height,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: _PanelSpace.side),
+        itemCount: banners.length,
+        separatorBuilder: (_, _) => const SizedBox(width: _PanelSpace.bannerGap),
+        itemBuilder: (context, i) => _BannerBubble(banner: banners[i]),
+      ),
+    );
+  }
+}
+
+/// The subtle stroke along the panel's bottom edge only; the top and sides
+/// meet the screen edge with no line.
+class _PanelEdgePainter extends CustomPainter {
+  const _PanelEdgePainter();
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -350,7 +433,7 @@ class _DomeEdgePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_DomeEdgePainter oldDelegate) => false;
+  bool shouldRepaint(_PanelEdgePainter oldDelegate) => false;
 }
 
 /// The player's tier badge beside the home avatar; tapping it opens the rank
@@ -386,10 +469,13 @@ class BalancePill extends StatelessWidget {
   final int amount;
   final VoidCallback onTap;
 
+  /// Height of the pill; the home name line matches it.
+  static const height = 34.0;
+
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 34,
+      height: height,
       padding: const EdgeInsetsDirectional.only(start: 10, end: 4),
       decoration: BoxDecoration(
         color: const Color(0x66000000),
@@ -477,12 +563,16 @@ class _BannerBubble extends StatelessWidget {
     }
   }
 
+  /// Height of a bubble with its label.
+  static const height = 80.0;
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: () => _open(context),
       child: SizedBox(
-        width: 76,
+        width: 72,
+        height: height,
         child: Column(
           children: [
             Container(

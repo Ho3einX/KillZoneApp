@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:killzone/features/home/home_screen.dart';
@@ -15,6 +16,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_adapter.dart';
 import '../support/home_fixtures.dart';
+import '../support/leaderboard_fixtures.dart';
 import '../support/rank_fixtures.dart';
 import '../support/test_app.dart';
 import '../support/trio_fixtures.dart';
@@ -61,9 +63,13 @@ final _png = Uint8List.fromList(const [
 ]);
 
 /// Whether [r]'s bottom corners lie inside the panel's 100 px bottom curve.
-bool _insideDome(Rect panel, Rect r) {
-  const radius = 100.0;
+/// Whether [r] lies inside [panel], whose bottom corners are rounded by
+/// [homePanelRadius].
+bool _insidePanel(Rect panel, Rect r) {
+  final radius = homePanelRadius.bottomLeft.x;
   bool inside(Offset p) {
+    if (p.dx < panel.left - 0.01 || p.dx > panel.right + 0.01) return false;
+    if (p.dy < panel.top - 0.01 || p.dy > panel.bottom + 0.01) return false;
     final cy = panel.bottom - radius;
     if (p.dy <= cy) return true;
     final cx = p.dx < panel.center.dx ? panel.left + radius : panel.right - radius;
@@ -71,7 +77,15 @@ bool _insideDome(Rect panel, Rect r) {
     return (p - Offset(cx, cy)).distance <= radius;
   }
 
-  return inside(r.bottomLeft) && inside(r.bottomRight);
+  return inside(r.topLeft) && inside(r.topRight) && inside(r.bottomLeft) && inside(r.bottomRight);
+}
+
+/// `/me` with a long in-game name, for the home bar's ellipsis.
+ResponseBody _longNameHandler(RequestOptions o, {required Map<String, Object?> home}) {
+  if (o.path.endsWith('/me')) {
+    return jsonBody(200, ok({...meJson(), 'score': 620, 'codm_username': 'TheUltimateKillZoneChampion_2026'}));
+  }
+  return homeHandler(o, home: home);
 }
 
 void main() {
@@ -233,11 +247,21 @@ void main() {
   });
 
   group('home app bar', () {
-    for (final (width, banners) in [(375.0, false), (320.0, false), (375.0, true), (320.0, true)]) {
-      final label = '${width.toInt()} px${banners ? ' with banners' : ''}';
-      testWidgets('hangs flush from the top with a 100 px bottom dome at $label', (tester) async {
+    for (final (width, banners, longName) in [
+      (375.0, false, false),
+      (320.0, false, false),
+      (375.0, true, false),
+      (320.0, true, false),
+      (375.0, true, true),
+      (320.0, true, true),
+    ]) {
+      final label = '${width.toInt()} px${banners ? ' with banners' : ''}${longName ? ', long name' : ''}';
+      testWidgets('is a flush rectangle with 28 px bottom corners at $label', (tester) async {
         tester.view.padding = const FakeViewPadding(top: 44 * 3);
         addTearDown(tester.view.resetPadding);
+        // A typical balance on a normal phone; a ten-digit one on the narrow one.
+        final balance = width >= 375 ? 1250000 : 1250000000;
+        final home = banners ? homeWithBannersJson(balance: balance) : homeJson(balance: balance);
         await pumpRoutes(
           tester,
           size: Size(width, 760),
@@ -252,15 +276,11 @@ void main() {
             ),
           ],
           overrides: apiOverrides(
-            FakeAdapter(
-              (o) => homeHandler(
-                o,
-                home: banners ? homeWithBannersJson(balance: 1250000000) : homeJson(balance: 1250000000),
-              ),
-            ),
+            FakeAdapter((o) => longName ? _longNameHandler(o, home: home) : homeHandler(o, home: home)),
           ),
         );
         await pumpFor(tester);
+        expect(tester.takeException(), isNull);
         final panel = find.byKey(homePanelKey);
         expect(panel, findsOneWidget);
         final rect = tester.getRect(panel);
@@ -271,20 +291,53 @@ void main() {
         final radius = decoration.borderRadius! as BorderRadius;
         expect(radius.topLeft, Radius.zero);
         expect(radius.topRight, Radius.zero);
-        expect(radius.bottomLeft, const Radius.circular(100));
-        expect(radius.bottomRight, const Radius.circular(100));
+        expect(radius.bottomLeft, const Radius.circular(28));
+        expect(radius.bottomRight, const Radius.circular(28));
         expect(decoration.border, isNull);
-        // The content clears the status bar and the curved corners.
+        // The blur is clipped to the same shape.
+        final clip = tester.widget<ClipRRect>(find.descendant(of: panel, matching: find.byType(ClipRRect)).first);
+        expect(clip.borderRadius, homePanelRadius);
+
+        // The content clears the status bar and keeps a 16 px side margin:
+        // balance on the right (RTL start), avatar on the left, name between.
         final pill = tester.getRect(find.byType(BalancePill));
-        expect(pill.top, greaterThanOrEqualTo(44));
-        expect(pill.left, greaterThanOrEqualTo(20));
-        final badge = tester.getRect(find.byType(HomeRankBadge));
-        expect(badge.right, lessThanOrEqualTo(width));
-        for (final f in [find.byType(BalancePill), find.byType(HomeRankBadge), find.byType(FramedAvatar)]) {
-          expect(_insideDome(rect, tester.getRect(f)), isTrue, reason: '$f is cut by the curve');
+        expect(pill.top, greaterThanOrEqualTo(44 + 16));
+        expect(pill.right, closeTo(width - 16, 0.5));
+        final avatar = tester.getRect(find.descendant(of: panel, matching: find.byType(FramedAvatar)));
+        expect(avatar.left, closeTo(16, 0.5));
+        expect(avatar.top, closeTo(pill.top, 0.5));
+        final nameFinder = find.byKey(const ValueKey('home-game-name'));
+        final name = tester.getRect(nameFinder);
+        expect(name.left, greaterThanOrEqualTo(avatar.right));
+        expect(name.right, lessThanOrEqualTo(pill.left));
+        // The name and the balance share one centre line.
+        expect((name.center.dy - pill.center.dy).abs(), lessThan(1.5));
+        for (final f in [find.byType(BalancePill), find.byType(HomeRankBadge), find.byType(FramedAvatar), nameFinder]) {
+          expect(_insidePanel(rect, tester.getRect(f)), isTrue, reason: '$f falls outside the panel');
+        }
+        final text = tester.widget<Text>(nameFinder);
+        expect(text.maxLines, 1);
+        expect(text.overflow, TextOverflow.ellipsis);
+        if (!longName) {
+          // Short names are never cut.
+          final painter = TextPainter(
+            text: TextSpan(text: text.data, style: text.style),
+            textDirection: TextDirection.rtl,
+          )..layout();
+          expect(painter.width, lessThanOrEqualTo(name.width + 0.5), reason: 'name truncated');
+          painter.dispose();
+        }
+        if (width >= 375) {
+          // A typical balance is shown at full size, not scaled down, on a normal phone.
+          final fitted = find.descendant(
+            of: find.byType(BalancePill),
+            matching: find.byKey(const ValueKey('balance-amount')),
+          );
+          final amount = tester.getRect(fitted);
+          final natural = tester.renderObject<RenderBox>(fitted).size;
+          expect(amount.width, closeTo(natural.width, 0.5));
         }
         if (banners) {
-          // The first and last bubble at rest sit clear of the curve.
           final bubbles = find.byWidgetPredicate((w) => w.runtimeType.toString() == '_BannerBubble');
           expect(bubbles, findsWidgets);
           final visible =
@@ -293,11 +346,16 @@ void main() {
                   .map((e) => tester.getRect(find.byWidget(e.widget)))
                   .where((r) => r.left < width && r.right > 0)
                   .toList()
-                ..sort((a, b) => a.left.compareTo(b.left));
-          expect(_insideDome(rect, visible.last), isTrue, reason: 'first bubble (right) cut by the curve');
-          expect(visible.last.right, lessThanOrEqualTo(width - 24));
+                ..sort((a, b) => b.right.compareTo(a.right));
+          // The first bubble (right, RTL) rests on the 16 px margin, fully inside.
+          expect(visible.first.right, closeTo(width - 16, 0.5));
+          expect(_insidePanel(rect, visible.first), isTrue, reason: 'first bubble outside the panel');
+          // Even gaps between bubbles.
+          final gaps = [for (var i = 0; i + 1 < visible.length; i++) visible[i].left - visible[i + 1].right];
+          for (final g in gaps) {
+            expect(g, closeTo(gaps.first, 0.01));
+          }
         }
-        expect(tester.takeException(), isNull);
         await _unmount(tester);
       });
     }
