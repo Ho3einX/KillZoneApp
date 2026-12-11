@@ -57,7 +57,7 @@ class PlayerProfileScreen extends ConsumerWidget {
                                     const SizedBox(height: 10),
                                     Text(p.displayName, style: KzText.title.copyWith(fontWeight: FontWeight.w800)),
                                     if (p.codmUsername != null)
-                                      Text('@${p.codmUsername}', textDirection: TextDirection.ltr, style: KzText.small),
+                                      Text('${p.codmUsername}', textDirection: TextDirection.ltr, style: KzText.small),
                                     const SizedBox(height: 10),
                                     Wrap(
                                       spacing: 8,
@@ -102,10 +102,10 @@ class PlayerProfileScreen extends ConsumerWidget {
                                 GlassCard(
                                   child: Row(
                                     children: [
-                                      Text('حساب بازی', style: KzText.section),
+                                      Text('شناسه کاربری بازیکن', style: KzText.section),
                                       const Spacer(),
                                       Text(
-                                        'CODM · ${p.codmUid}',
+                                        '${p.codmUid}',
                                         textDirection: TextDirection.ltr,
                                         style: KzText.small,
                                       ),

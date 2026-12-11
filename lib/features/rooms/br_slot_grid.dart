@@ -139,7 +139,7 @@ class BrSlotCard extends StatelessWidget {
                   padding: EdgeInsetsDirectional.only(start: 4.9 * s, end: 4 * s),
                   child: Align(
                     alignment: AlignmentDirectional.centerStart,
-                    child: Text('TM | ${slot.slotNumber}', textDirection: TextDirection.ltr, style: tagStyle),
+                    child: Text('تیم | ${slot.slotNumber}', textDirection: TextDirection.ltr, style: tagStyle),
                   ),
                 ),
               ),

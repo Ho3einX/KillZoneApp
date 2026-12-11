@@ -3,6 +3,7 @@ import 'package:killzone/data/models/room.dart';
 import 'package:killzone/ui/icons.dart';
 import 'package:killzone/ui/theme.dart';
 import 'package:killzone/ui/widgets/room_card.dart';
+import 'package:killzone/ui/widgets/chips.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/models_test.dart' show roomJson;
@@ -83,6 +84,29 @@ void main() {
     final infoRect = tester.getRect(find.byKey(const ValueKey('room-mini-info')));
     expect(infoRect.top, imageRect.bottom);
     expect(find.byType(ImageFiltered), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('room card image joins its mini-style info panel directly', (tester) async {
+    final room = _room('solo', 'انفرادی');
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: KzTheme.material(),
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: Scaffold(
+            body: RoomCard(room: room, onOpen: () {}),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final imageRect = tester.getRect(find.byKey(const ValueKey('room-card-image')));
+    final infoRect = tester.getRect(find.byKey(const ValueKey('room-card-info')));
+    expect(infoRect.top, imageRect.bottom);
+    expect(find.text('ظرفیت'), findsOneWidget);
+    expect(find.byType(CapacityBar), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

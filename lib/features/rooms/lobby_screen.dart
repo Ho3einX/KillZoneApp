@@ -97,7 +97,7 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
       title: 'ثبت‌نام در این جایگاه',
       message: room.isFree
           ? 'تیم ${Fa.digits(slot.slotNumber)} · صندلی ${Fa.digits(seat.seatNumber)} برای شما رزرو می‌شود.'
-          : 'هزینهٔ ورود ${Fa.toman(room.entryFee)} از کیف پول کسر و تیم ${Fa.digits(slot.slotNumber)} · صندلی ${Fa.digits(seat.seatNumber)} برای شما رزرو می‌شود.',
+          : 'هزینه ورود ${Fa.toman(room.entryFee)} از کیف پول کسر و تیم ${Fa.digits(slot.slotNumber)} · صندلی ${Fa.digits(seat.seatNumber)} برای شما رزرو می‌شود.',
       confirmLabel: 'ثبت‌نام',
     );
     if (!ok) return;
