@@ -6,6 +6,12 @@ abstract final class KzIcons {
   static const IconData arrowLeft = CupertinoIcons.arrow_left;
   static const IconData arrowUpFromLine = CupertinoIcons.arrow_up_to_line;
   static const IconData award = CupertinoIcons.checkmark_seal;
+
+  // Profile stat chips (KzStatIcon).
+  static const IconData score = CupertinoIcons.star_fill;
+  static const IconData game = CupertinoIcons.gamecontroller_fill;
+  static const IconData rank = CupertinoIcons.rosette;
+
   static const IconData ban = CupertinoIcons.nosign;
   static const IconData bell = CupertinoIcons.bell;
   static const IconData bellOff = CupertinoIcons.bell_slash;
