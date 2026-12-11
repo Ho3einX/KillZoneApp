@@ -55,7 +55,12 @@ class PlayerProfileScreen extends ConsumerWidget {
                                 padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
                                 child: Column(
                                   children: [
-                                    KzAvatar(avatarKey: p.avatar, size: 92, ringColor: KzColors.mint),
+                                    ListAvatar(
+                                      plain: KzAvatar(avatarKey: p.avatar, size: 92, ringColor: KzColors.mint),
+                                      avatarKey: p.avatar,
+                                      frameKey: p.avatarFrame,
+                                      size: 92,
+                                    ),
                                     const SizedBox(height: 10),
                                     Text(p.name, style: KzText.title.copyWith(fontWeight: FontWeight.w800)),
                                     if (p.rank != null) ...[

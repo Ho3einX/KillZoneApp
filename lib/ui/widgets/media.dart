@@ -182,28 +182,105 @@ class KzAvatar extends StatelessWidget {
   }
 }
 
+/// Bundled avatar frames (`assets/images/frames/<key>.webp`, transparent,
+/// some animated). The frame's square opening spans the middle 59 % of the
+/// image; the avatar sits under it.
+abstract final class AvatarFrameArt {
+  static const keys = {'bronze', 'silver', 'gold_crown', 'gold_blaze', 'legend_inferno', 'legend_aurora'};
+
+  /// Inset of the avatar on each side, as a share of the frame's size. A
+  /// little inside the opening so the frame's inner edge covers the seam.
+  static const faceInset = 0.19;
+
+  /// The asset for a frame key, or null for no frame or a key this build
+  /// does not ship (a newer frame then shows as no frame).
+  static String? assetFor(String? key) => key != null && keys.contains(key) ? 'assets/images/frames/$key.webp' : null;
+}
+
+/// The player's avatar inside their rank frame. With no frame the avatar
+/// fills the box as a rounded square with a hairline edge.
 class FramedAvatar extends StatelessWidget {
-  const FramedAvatar({super.key, required this.avatarKey, this.size = 112});
+  const FramedAvatar({super.key, required this.avatarKey, this.frameKey, this.size = 112});
 
   final String avatarKey;
+  final String? frameKey;
   final double size;
 
   @override
   Widget build(BuildContext context) {
+    final frame = AvatarFrameArt.assetFor(frameKey);
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final face = Image.asset(
+      AvatarArt.assetFor(avatarKey),
+      fit: BoxFit.cover,
+      cacheWidth: (size * dpr).round(),
+      semanticLabel: 'آواتار',
+    );
+    if (frame == null) {
+      final r = BorderRadius.circular(size * 0.22);
+      return SizedBox.square(
+        key: const ValueKey('framed-avatar-plain'),
+        dimension: size,
+        child: DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: BoxDecoration(
+            borderRadius: r,
+            border: Border.all(color: const Color(0x40FFFFFF), width: 1),
+          ),
+          child: ClipRRect(borderRadius: r, child: face),
+        ),
+      );
+    }
     return SizedBox.square(
       dimension: size,
       child: Stack(
         alignment: Alignment.center,
         children: [
           Padding(
-            padding: EdgeInsets.all(size * 0.17),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(size * 0.06),
-              child: Image.asset(AvatarArt.assetFor(avatarKey), fit: BoxFit.cover),
-            ),
+            padding: EdgeInsets.all(size * AvatarFrameArt.faceInset),
+            child: ClipRRect(borderRadius: BorderRadius.circular(size * 0.03), child: face),
           ),
-          Image.asset('assets/images/avatars/frame.webp', width: size, height: size, fit: BoxFit.contain),
+          Image.asset(
+            frame,
+            key: ValueKey('avatar-frame-$frameKey'),
+            width: size,
+            height: size,
+            fit: BoxFit.contain,
+            gaplessPlayback: true,
+            cacheWidth: (size * dpr).round(),
+            excludeFromSemantics: true,
+          ),
         ],
+      ),
+    );
+  }
+}
+
+/// A list avatar that switches to [FramedAvatar] when the player has a
+/// frame. The framed box is larger so the face keeps roughly its size.
+class ListAvatar extends StatelessWidget {
+  const ListAvatar({super.key, required this.plain, required this.avatarKey, this.frameKey, required this.size});
+
+  /// The usual round avatar, shown when there is no frame.
+  final Widget plain;
+  final String avatarKey;
+  final String? frameKey;
+
+  /// Size of [plain]; the framed avatar is [framedSize].
+  final double size;
+
+  static double framedSizeFor(double size) => size * 1.3;
+
+  @override
+  Widget build(BuildContext context) {
+    if (AvatarFrameArt.assetFor(frameKey) == null) return plain;
+    final s = framedSizeFor(size);
+    return SizedBox.square(
+      dimension: size,
+      child: OverflowBox(
+        maxWidth: s,
+        maxHeight: s,
+        child: FramedAvatar(avatarKey: avatarKey, frameKey: frameKey, size: s),
       ),
     );
   }

@@ -91,6 +91,8 @@ class Me {
     required this.codmUsername,
     required this.phone,
     required this.avatar,
+    this.avatarFrame,
+    this.avatarFrameChoice = 'auto',
     required this.status,
     required this.statusLabel,
     required this.score,
@@ -106,6 +108,8 @@ class Me {
     codmUsername: asString(json['codm_username']),
     phone: asString(json['phone']),
     avatar: asString(json['avatar']),
+    avatarFrame: asStringOrNull(json['avatar_frame']),
+    avatarFrameChoice: asString(json['avatar_frame_choice'], 'auto'),
     status: asString(json['status']),
     statusLabel: asString(json['status_label']),
     score: asInt(json['score']),
@@ -122,6 +126,12 @@ class Me {
   final String codmUsername;
   final String phone;
   final String avatar;
+
+  /// The frame everyone sees around the avatar (null = no frame).
+  final String? avatarFrame;
+
+  /// The stored choice: `auto`, `none` or a frame key.
+  final String avatarFrameChoice;
   final String status;
   final String statusLabel;
   final int score;
@@ -131,18 +141,23 @@ class Me {
 }
 
 class UserSummary {
-  const UserSummary({required this.id, required this.name, required this.avatar});
+  const UserSummary({required this.id, required this.name, required this.avatar, this.avatarFrame});
 
-  factory UserSummary.fromJson(JsonMap json) =>
-      UserSummary(id: asString(json['id']), name: playerNameFrom(json), avatar: asString(json['avatar']));
+  factory UserSummary.fromJson(JsonMap json) => UserSummary(
+    id: asString(json['id']),
+    name: playerNameFrom(json),
+    avatar: asString(json['avatar']),
+    avatarFrame: asStringOrNull(json['avatar_frame']),
+  );
 
   final String id;
 
   /// In-game name; see [playerNameFrom].
   final String name;
   final String avatar;
+  final String? avatarFrame;
 
-  UserSummary withName(String name) => UserSummary(id: id, name: name, avatar: avatar);
+  UserSummary withName(String name) => UserSummary(id: id, name: name, avatar: avatar, avatarFrame: avatarFrame);
 }
 
 class RecentMatch {
@@ -166,6 +181,7 @@ class PublicProfile {
     required this.id,
     required this.name,
     required this.avatar,
+    this.avatarFrame,
     this.codmUid,
     this.score,
     this.joinedAt,
@@ -181,6 +197,7 @@ class PublicProfile {
       id: asString(json['id']),
       name: playerNameFrom(json),
       avatar: asString(json['avatar']),
+      avatarFrame: asStringOrNull(json['avatar_frame']),
       codmUid: asStringOrNull(json['codm_uid']),
       score: asIntOrNull(json['score']),
       joinedAt: asDate(json['joined_at']),
@@ -196,6 +213,7 @@ class PublicProfile {
   /// In-game name; see [playerNameFrom].
   final String name;
   final String avatar;
+  final String? avatarFrame;
   final String? codmUid;
   final int? score;
   final DateTime? joinedAt;

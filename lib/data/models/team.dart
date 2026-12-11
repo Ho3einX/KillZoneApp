@@ -6,6 +6,7 @@ class TeamMember {
     required this.id,
     required this.name,
     required this.avatar,
+    this.avatarFrame,
     required this.role,
     required this.roleLabel,
     this.joinedAt,
@@ -15,6 +16,7 @@ class TeamMember {
     id: asString(json['id']),
     name: playerNameFrom(json),
     avatar: asString(json['avatar']),
+    avatarFrame: asStringOrNull(json['avatar_frame']),
     role: asString(json['role']),
     roleLabel: asString(json['role_label']),
     joinedAt: asDate(json['joined_at']),
@@ -25,6 +27,7 @@ class TeamMember {
   /// In-game name; see [playerNameFrom].
   final String name;
   final String avatar;
+  final String? avatarFrame;
   final String role;
   final String roleLabel;
   final DateTime? joinedAt;

@@ -36,6 +36,7 @@ class LeaderboardEntry {
     required this.id,
     required this.name,
     required this.avatar,
+    this.avatarFrame,
     required this.position,
     this.score,
     this.rankName,
@@ -45,6 +46,7 @@ class LeaderboardEntry {
     id: asString(json['id']),
     name: playerNameFrom(json),
     avatar: asString(json['avatar']),
+    avatarFrame: asStringOrNull(json['avatar_frame']),
     position: asInt(json['position'] ?? json['position_in_rank']),
     score: asIntOrNull(json['score']),
     rankName: asStringOrNull(json['rank_name']),
@@ -55,6 +57,7 @@ class LeaderboardEntry {
   /// In-game name; see [playerNameFrom].
   final String name;
   final String avatar;
+  final String? avatarFrame;
   final int position;
   final int? score;
   final String? rankName;
@@ -65,7 +68,15 @@ class LeaderboardEntry {
   LeaderboardEntry withNameFor(String? userId, String? name) {
     final n = name?.trim() ?? '';
     if (userId == null || id != userId || n.isEmpty || n == this.name) return this;
-    return LeaderboardEntry(id: id, name: n, avatar: avatar, position: position, score: score, rankName: rankName);
+    return LeaderboardEntry(
+      id: id,
+      name: n,
+      avatar: avatar,
+      avatarFrame: avatarFrame,
+      position: position,
+      score: score,
+      rankName: rankName,
+    );
   }
 }
 

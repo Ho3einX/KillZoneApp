@@ -11,6 +11,7 @@ class HomeProfile {
     required this.id,
     required this.name,
     required this.avatar,
+    this.avatarFrame,
     required this.score,
     this.rank,
     this.positionInRank,
@@ -20,6 +21,7 @@ class HomeProfile {
     id: asString(json['id']),
     name: playerNameFrom(json),
     avatar: asString(json['avatar']),
+    avatarFrame: asStringOrNull(json['avatar_frame']),
     score: asInt(json['score']),
     rank: asMapOrNull(json['rank']) == null ? null : RankTier.fromJson(asMap(json['rank'])),
     positionInRank: asIntOrNull(json['position_in_rank']),
@@ -30,6 +32,7 @@ class HomeProfile {
   /// In-game name; see [playerNameFrom].
   final String name;
   final String avatar;
+  final String? avatarFrame;
   final int score;
   final RankTier? rank;
   final int? positionInRank;

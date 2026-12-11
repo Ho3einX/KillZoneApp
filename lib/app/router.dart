@@ -11,6 +11,7 @@ import '../features/leaderboard/leaderboard_screen.dart';
 import '../features/leaderboard/season_leaderboard_screen.dart';
 import '../features/notifications/notifications_screen.dart';
 import '../features/profile/edit_profile_screen.dart';
+import '../features/profile/frames_screen.dart';
 import '../features/profile/match_history_screen.dart';
 import '../features/profile/player_profile_screen.dart';
 import '../features/profile/privacy_screen.dart';
@@ -111,6 +112,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       page('/bank-card', (_) => const BankCardScreen()),
       page('/edit-profile', (_) => const EditProfileScreen()),
       page('/privacy', (_) => const PrivacyScreen()),
+      page(framesRoute, (_) => const FramesScreen()),
       page('/settings', (_) => const SettingsScreen()),
       page('/player/:id', (s) => PlayerProfileScreen(userId: s.pathParameters['id']!)),
       page('/match-history', (_) => const MatchHistoryScreen()),

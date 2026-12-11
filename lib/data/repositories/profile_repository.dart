@@ -1,5 +1,6 @@
 import '../../core/network/api_client.dart';
 import '../../core/network/json.dart';
+import '../models/avatar_frame.dart';
 import '../models/misc.dart';
 import '../models/ranking.dart';
 import '../models/user.dart';
@@ -16,6 +17,13 @@ class ProfileRepository {
 
   Future<ApiResponse<Me>> setAvatar(String avatar) =>
       _api.put('/me/avatar', body: {'avatar': avatar}, parse: (d) => Me.fromJson(asMap(d)));
+
+  Future<AvatarFrames> frames() async =>
+      (await _api.get('/me/frames', parse: (d) => AvatarFrames.fromJson(asMap(d)))).data;
+
+  /// [frame] is `auto`, `none` or a frame key the player's rank unlocks.
+  Future<ApiResponse<AvatarFrames>> setFrame(String frame) =>
+      _api.put('/me/frame', body: {'frame': frame}, parse: (d) => AvatarFrames.fromJson(asMap(d)));
 
   Future<ApiResponse<Privacy>> setPrivacy(Privacy privacy) =>
       _api.put('/me/privacy', body: privacy.toJson(), parse: (d) => Privacy.fromJson(asMap(d)));

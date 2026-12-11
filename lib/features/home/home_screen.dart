@@ -339,7 +339,7 @@ class _ProfilePanel extends ConsumerWidget {
             const SizedBox(width: _PanelSpace.avatarGap),
             GestureDetector(
               onTap: () => context.go('/profile'),
-              child: FramedAvatar(avatarKey: profile.avatar, size: avatarSize),
+              child: FramedAvatar(avatarKey: profile.avatar, frameKey: profile.avatarFrame, size: avatarSize),
             ),
           ],
         );

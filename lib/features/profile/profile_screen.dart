@@ -15,6 +15,7 @@ import '../../ui/widgets/chips.dart';
 import '../../ui/widgets/feedback.dart';
 import '../../ui/widgets/glass.dart';
 import '../../ui/widgets/media.dart';
+import 'frames_screen.dart';
 import '../../ui/widgets/rank_badge.dart';
 import '../../ui/widgets/stat_icon.dart';
 import '../../ui/widgets/states.dart';
@@ -101,6 +102,7 @@ class ProfileScreen extends ConsumerWidget {
                             onTap: () => context.push('/bank-card'),
                           ),
                           MenuItem(icon: KzIcons.lifeBuoy, label: 'پشتیبانی', onTap: () => context.push('/support')),
+                          MenuItem(icon: KzIcons.award, label: 'قاب آواتار', onTap: () => context.push(framesRoute)),
                           MenuItem(
                             icon: KzIcons.pencil,
                             label: 'ویرایش پروفایل',
@@ -197,7 +199,7 @@ class _Hero extends StatelessWidget {
                   ],
                 ),
               ),
-              FramedAvatar(avatarKey: user.avatar, size: 100),
+              FramedAvatar(avatarKey: user.avatar, frameKey: user.avatarFrame, size: 100),
             ],
           ),
           const SizedBox(height: 12),

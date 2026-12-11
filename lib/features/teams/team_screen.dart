@@ -89,7 +89,12 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
         children: [
           Row(
             children: [
-              KzAvatar(avatarKey: member.avatar, size: 44),
+              ListAvatar(
+                plain: KzAvatar(avatarKey: member.avatar, size: 44),
+                avatarKey: member.avatar,
+                frameKey: member.avatarFrame,
+                size: 44,
+              ),
               const SizedBox(width: 12),
               Expanded(child: Text(member.name, style: KzText.headline)),
             ],
@@ -408,7 +413,12 @@ class _MemberTile extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       child: Row(
         children: [
-          KzAvatar(avatarKey: member.avatar, size: 42, ringColor: member.isLeader ? KzColors.gold : null),
+          ListAvatar(
+            plain: KzAvatar(avatarKey: member.avatar, size: 42, ringColor: member.isLeader ? KzColors.gold : null),
+            avatarKey: member.avatar,
+            frameKey: member.avatarFrame,
+            size: 42,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -525,7 +535,12 @@ class _RequestTile extends StatelessWidget {
         children: [
           Row(
             children: [
-              KzAvatar(avatarKey: request.user.avatar, size: 40),
+              ListAvatar(
+                plain: KzAvatar(avatarKey: request.user.avatar, size: 40),
+                avatarKey: request.user.avatar,
+                frameKey: request.user.avatarFrame,
+                size: 40,
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

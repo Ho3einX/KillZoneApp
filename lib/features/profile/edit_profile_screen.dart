@@ -140,7 +140,7 @@ class _EditFormState extends ConsumerState<_EditForm> {
             onTap: _pickAvatar,
             child: Stack(
               children: [
-                FramedAvatar(avatarKey: _avatar, size: 132),
+                FramedAvatar(avatarKey: _avatar, frameKey: widget.user.avatarFrame, size: 132),
                 const PositionedDirectional(bottom: 10, start: 10, child: CircleAvatarBadge(icon: KzIcons.camera)),
               ],
             ),

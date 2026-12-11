@@ -322,13 +322,18 @@ class _PodiumStep extends StatelessWidget {
             clipBehavior: Clip.none,
             alignment: Alignment.bottomCenter,
             children: [
-              PlayerAvatar(
+              ListAvatar(
                 avatarKey: entry.avatar,
-                name: entry.name,
+                frameKey: entry.avatarFrame,
                 size: avatarSize,
-                ring: isMe ? KzColors.blueGradient : PodiumStyle.gradientFor(slot),
-                ringWidth: first ? 3 : 2.5,
-                glow: (isMe ? KzColors.blueLight : medal).withValues(alpha: first ? 0.55 : 0.35),
+                plain: PlayerAvatar(
+                  avatarKey: entry.avatar,
+                  name: entry.name,
+                  size: avatarSize,
+                  ring: isMe ? KzColors.blueGradient : PodiumStyle.gradientFor(slot),
+                  ringWidth: first ? 3 : 2.5,
+                  glow: (isMe ? KzColors.blueLight : medal).withValues(alpha: first ? 0.55 : 0.35),
+                ),
               ),
               if (isMe) const Positioned(bottom: -8, child: _MeTag()),
             ],
@@ -506,7 +511,17 @@ class LeaderRow extends StatelessWidget {
         children: [
           _RankBadge(position: entry.position),
           const SizedBox(width: 10),
-          PlayerAvatar(avatarKey: entry.avatar, name: entry.name, size: 40, ring: isMe ? KzColors.blueGradient : null),
+          ListAvatar(
+            avatarKey: entry.avatar,
+            frameKey: entry.avatarFrame,
+            size: 40,
+            plain: PlayerAvatar(
+              avatarKey: entry.avatar,
+              name: entry.name,
+              size: 40,
+              ring: isMe ? KzColors.blueGradient : null,
+            ),
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(

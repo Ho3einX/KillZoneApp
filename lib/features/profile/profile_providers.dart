@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
 import '../../app/session.dart';
+import '../../data/models/avatar_frame.dart';
 import '../../data/models/misc.dart';
 import '../../data/models/ranking.dart';
 import '../../data/models/user.dart';
@@ -19,4 +20,8 @@ final myBadgesProvider = FutureProvider.autoDispose<List<Badge>>(
 
 final publicProfileProvider = FutureProvider.autoDispose.family<PublicProfile, String>(
   (ref, id) => ref.watch(profileRepositoryProvider).publicProfile(id),
+);
+
+final myFramesProvider = FutureProvider.autoDispose<AvatarFrames>(
+  (ref) => ref.watch(profileRepositoryProvider).frames(),
 );
