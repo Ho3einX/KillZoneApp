@@ -32,14 +32,12 @@ class RegistrationInput {
     required this.codmUid,
     required this.codmUsername,
     required this.phone,
-    required this.displayName,
   });
 
   final String registrationToken;
   final String codmUid;
   final String codmUsername;
   final String phone;
-  final String displayName;
 }
 
 class AuthRepository {
@@ -101,7 +99,9 @@ class AuthRepository {
         'codm_uid': input.codmUid,
         'codm_username': input.codmUsername,
         'phone': input.phone,
-        'display_name': input.displayName,
+        // The backend still requires `display_name` at sign-up. The app never
+        // shows it, so it simply mirrors the in-game name.
+        'display_name': input.codmUsername,
         ...deviceFields,
       },
       parse: (d) {

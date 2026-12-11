@@ -5,6 +5,7 @@ import 'package:killzone/features/rooms/br_slot_grid.dart';
 import 'package:killzone/features/rooms/lobby_screen.dart';
 import 'package:killzone/features/rooms/slot_teams_view.dart';
 import 'package:killzone/ui/widgets/buttons.dart';
+import 'package:killzone/ui/widgets/media.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_adapter.dart';
@@ -132,6 +133,22 @@ Finder _brSeat(int slot, int seat) => find.descendant(
   matching: find.byWidgetPredicate((w) => w is BrSeat && w.seat.seatNumber == seat),
 );
 
+/// Whether any box under [finder] draws a border (frames and rings do).
+bool _hasBorder(WidgetTester tester, Finder finder) {
+  bool bordered(Decoration? d) => d is BoxDecoration && d.border != null;
+  final boxes = find.descendant(
+    of: finder,
+    matching: find.byWidgetPredicate((w) => w is Container || w is DecoratedBox),
+  );
+  return tester
+      .widgetList(boxes)
+      .any(
+        (w) => w is Container
+            ? bordered(w.decoration) || bordered(w.foregroundDecoration)
+            : bordered((w as DecoratedBox).decoration),
+      );
+}
+
 void main() {
   setUpAll(loadKzFonts);
 
@@ -208,7 +225,14 @@ void main() {
     expect(avatar.width, closeTo(avatar.height, 0.01));
     expect(avatar.width, greaterThan(60));
 
-    expect(find.text('Solo Player'), findsOneWidget);
+    // Seats and the lobby header show bare avatars and the in-game name only.
+    expect(find.byKey(const ValueKey('slot-seat-avatar')), findsWidgets);
+    for (final seat in tester.widgetList<SlotSeat>(find.byType(SlotSeat)).where((s) => s.seat.occupied)) {
+      expect(_hasBorder(tester, find.byWidget(seat)), isFalse);
+    }
+    expect(find.text('Solo'), findsWidgets);
+    expect(find.text('Solo Player'), findsNothing);
+    expect(find.byType(FramedAvatar), findsNothing);
     expect(find.text('6977736820432306177'), findsOneWidget);
     expect(find.text('KZ202 | SQUAD | MULTIPLAYER'), findsOneWidget);
   });
@@ -283,91 +307,96 @@ void main() {
     expect(find.byType(SlotTeamPanel), findsNWidgets(4));
   });
 
-  testWidgets('a battle royale squad room frames only my seat, tints my card and has no reserve or team status', (
-    tester,
-  ) async {
-    final backend = _Backend(
-      room: _room(format: 'squad', slotSize: 4, slotCount: 6, registered: 5, game: 'battle_royale'),
-      slots: [
-        {
-          'slot_number': 1,
-          'pending_invitations': 0,
-          'seats': [
-            _seat(1, _player(_meId, 'Solo Player')),
-            _seat(2, _player('a2', 'ImRezAYT')),
-            _seat(3, _player('a3', 'MissJis')),
-            _seat(4, _player('a4', 'SL | SILVER')),
-          ],
-        },
-        {
-          'slot_number': 2,
-          'pending_invitations': 1,
-          'seats': [_seat(1, _player('b1', 'Gold Team')), _seat(2), _seat(3), _seat(4)],
-        },
-        for (var i = 3; i <= 6; i++)
+  testWidgets(
+    'a battle royale squad room shows bare avatars, my in-game name, tints my card and has no reserve or team status',
+    (tester) async {
+      final backend = _Backend(
+        room: _room(format: 'squad', slotSize: 4, slotCount: 6, registered: 5, game: 'battle_royale'),
+        slots: [
           {
-            'slot_number': i,
+            'slot_number': 1,
             'pending_invitations': 0,
-            'seats': [_seat(1), _seat(2), _seat(3), _seat(4)],
+            'seats': [
+              _seat(1, _player(_meId, 'Solo Player')),
+              _seat(2, _player('a2', 'ImRezAYT')),
+              _seat(3, _player('a3', 'MissJis')),
+              _seat(4, _player('a4', 'SL | SILVER')),
+            ],
           },
-      ],
-    );
-    await _pumpLobby(tester, backend);
+          {
+            'slot_number': 2,
+            'pending_invitations': 1,
+            'seats': [_seat(1, _player('b1', 'Gold Team')), _seat(2), _seat(3), _seat(4)],
+          },
+          for (var i = 3; i <= 6; i++)
+            {
+              'slot_number': i,
+              'pending_invitations': 0,
+              'seats': [_seat(1), _seat(2), _seat(3), _seat(4)],
+            },
+        ],
+      );
+      await _pumpLobby(tester, backend);
 
-    expect(find.byKey(const ValueKey('br-slot-grid')), findsOneWidget);
-    expect(find.byType(SlotTeamPanel), findsNothing);
-    expect(find.byType(BrSlotCard), findsNWidgets(6));
-    for (var i = 1; i <= 6; i++) {
-      expect(find.text('TM | $i'), findsOneWidget);
-    }
-    final one = tester.getRect(find.byWidgetPredicate((w) => w is BrSlotCard && w.slot.slotNumber == 1));
-    final two = tester.getRect(find.byWidgetPredicate((w) => w is BrSlotCard && w.slot.slotNumber == 2));
-    final three = tester.getRect(find.byWidgetPredicate((w) => w is BrSlotCard && w.slot.slotNumber == 3));
-    expect(one.top, two.top);
-    expect(one.width, closeTo(two.width, 0.01));
-    expect(three.top, greaterThan(one.bottom));
+      expect(find.byKey(const ValueKey('br-slot-grid')), findsOneWidget);
+      expect(find.byType(SlotTeamPanel), findsNothing);
+      expect(find.byType(BrSlotCard), findsNWidgets(6));
+      for (var i = 1; i <= 6; i++) {
+        expect(find.text('تیم | $i'), findsOneWidget);
+      }
+      final one = tester.getRect(find.byWidgetPredicate((w) => w is BrSlotCard && w.slot.slotNumber == 1));
+      final two = tester.getRect(find.byWidgetPredicate((w) => w is BrSlotCard && w.slot.slotNumber == 2));
+      final three = tester.getRect(find.byWidgetPredicate((w) => w is BrSlotCard && w.slot.slotNumber == 3));
+      expect(one.top, two.top);
+      expect(one.width, closeTo(two.width, 0.01));
+      expect(three.top, greaterThan(one.bottom));
 
-    Iterable<String> assets(Finder seat) => tester
-        .widgetList<Image>(find.descendant(of: seat, matching: find.byType(Image)))
-        .map((i) => i.image)
-        .map((p) => p is ResizeImage ? p.imageProvider : p)
-        .whereType<AssetImage>()
-        .map((p) => p.assetName);
-    expect(assets(_brSeat(1, 1)), contains(BrSlotStyle.myFrame));
-    for (final other in [_brSeat(1, 2), _brSeat(1, 3), _brSeat(1, 4), _brSeat(2, 1)]) {
-      expect(assets(other), isNot(contains(BrSlotStyle.myFrame)));
-      expect(find.descendant(of: other, matching: find.byKey(const ValueKey('br-seat-plain'))), findsOneWidget);
-    }
-    expect(find.byKey(const ValueKey('br-seat-framed')), findsOneWidget);
-    expect(assets(_brSeat(2, 2)), contains(BrSlotStyle.emptySeat));
-    expect(find.text('رزرو'), findsNothing);
-    expect(find.text('Gold Team'), findsOneWidget);
-    expect(find.text('تیم کامل'), findsNothing);
-    expect(find.textContaining('جای خالی'), findsNothing);
-    expect(find.text('نشستن تیمی'), findsNothing);
-    expect(find.textContaining('رزرو برای دعوت'), findsNothing);
+      Iterable<String> assets(Finder seat) => tester
+          .widgetList<Image>(find.descendant(of: seat, matching: find.byType(Image)))
+          .map((i) => i.image)
+          .map((p) => p is ResizeImage ? p.imageProvider : p)
+          .whereType<AssetImage>()
+          .map((p) => p.assetName);
+      // Every taken seat, mine included, shows a bare avatar: no frame art, no border.
+      for (final seat in [_brSeat(1, 1), _brSeat(1, 2), _brSeat(1, 3), _brSeat(1, 4), _brSeat(2, 1)]) {
+        expect(assets(seat).where((a) => a.contains('frame')), isEmpty);
+        expect(find.descendant(of: seat, matching: find.byKey(const ValueKey('br-seat-avatar'))), findsOneWidget);
+        expect(find.descendant(of: seat, matching: find.byKey(const ValueKey('bare-avatar'))), findsOneWidget);
+        expect(_hasBorder(tester, seat), isFalse);
+      }
+      // My seat carries my in-game name, never my display name.
+      expect(find.descendant(of: _brSeat(1, 1), matching: find.text('Solo')), findsOneWidget);
+      expect(find.text('Solo Player'), findsNothing);
+      expect(assets(_brSeat(2, 2)), contains(BrSlotStyle.emptySeat));
+      expect(find.text('رزرو'), findsNothing);
+      expect(find.text('Gold Team'), findsOneWidget);
+      expect(find.text('تیم کامل'), findsNothing);
+      expect(find.textContaining('جای خالی'), findsNothing);
+      expect(find.text('نشستن تیمی'), findsNothing);
+      expect(find.textContaining('رزرو برای دعوت'), findsNothing);
 
-    BoxDecoration cardFill(int slot) => tester
-        .widgetList<DecoratedBox>(
-          find.descendant(
-            of: find.byWidgetPredicate((w) => w is BrSlotCard && w.slot.slotNumber == slot),
-            matching: find.byType(DecoratedBox),
-          ),
-        )
-        .map((d) => d.decoration)
-        .whereType<BoxDecoration>()
-        .firstWhere((d) => d.borderRadius != null);
-    expect(cardFill(1).color, BrSlotStyle.mineCard);
-    expect(cardFill(1).border, isNull);
-    expect(cardFill(2).color, BrSlotStyle.card);
-    expect(cardFill(2).border, isNull);
-    expect(BrSlotStyle.mineCard, isNot(BrSlotStyle.card));
+      BoxDecoration cardFill(int slot) => tester
+          .widgetList<DecoratedBox>(
+            find.descendant(
+              of: find.byWidgetPredicate((w) => w is BrSlotCard && w.slot.slotNumber == slot),
+              matching: find.byType(DecoratedBox),
+            ),
+          )
+          .map((d) => d.decoration)
+          .whereType<BoxDecoration>()
+          .firstWhere((d) => d.borderRadius != null);
+      expect(cardFill(1).color, BrSlotStyle.mineCard);
+      expect(cardFill(1).border, isNull);
+      expect(cardFill(2).color, BrSlotStyle.card);
+      expect(cardFill(2).border, isNull);
+      expect(BrSlotStyle.mineCard, isNot(BrSlotStyle.card));
 
-    await tester.tap(_brSeat(2, 4));
-    await pumpFor(tester);
-    expect(find.text('ثبت‌نام در این جایگاه'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+      await tester.tap(_brSeat(2, 4));
+      await pumpFor(tester);
+      expect(find.text('ثبت‌نام در این جایگاه'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('a battle royale solo room packs single seat cards four per row', (tester) async {
     final backend = _Backend(

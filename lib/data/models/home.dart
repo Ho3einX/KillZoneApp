@@ -3,12 +3,13 @@ import 'misc.dart';
 import 'notification.dart';
 import 'ranking.dart';
 import 'room.dart';
+import 'user.dart';
 import 'wallet.dart';
 
 class HomeProfile {
   const HomeProfile({
     required this.id,
-    required this.displayName,
+    required this.name,
     required this.avatar,
     required this.score,
     this.rank,
@@ -17,7 +18,7 @@ class HomeProfile {
 
   factory HomeProfile.fromJson(JsonMap json) => HomeProfile(
     id: asString(json['id']),
-    displayName: asString(json['display_name']),
+    name: playerNameFrom(json),
     avatar: asString(json['avatar']),
     score: asInt(json['score']),
     rank: asMapOrNull(json['rank']) == null ? null : RankTier.fromJson(asMap(json['rank'])),
@@ -25,7 +26,9 @@ class HomeProfile {
   );
 
   final String id;
-  final String displayName;
+
+  /// In-game name; see [playerNameFrom].
+  final String name;
   final String avatar;
   final int score;
   final RankTier? rank;
@@ -33,15 +36,13 @@ class HomeProfile {
 }
 
 class PublicDeposit {
-  const PublicDeposit({required this.displayName, required this.amount, this.approvedAt});
+  const PublicDeposit({required this.name, required this.amount, this.approvedAt});
 
-  factory PublicDeposit.fromJson(JsonMap json) => PublicDeposit(
-    displayName: asString(json['display_name']),
-    amount: asInt(json['amount']),
-    approvedAt: asDate(json['approved_at']),
-  );
+  factory PublicDeposit.fromJson(JsonMap json) =>
+      PublicDeposit(name: playerNameFrom(json), amount: asInt(json['amount']), approvedAt: asDate(json['approved_at']));
 
-  final String displayName;
+  /// In-game name (masked by the backend); see [playerNameFrom].
+  final String name;
   final int amount;
   final DateTime? approvedAt;
 }

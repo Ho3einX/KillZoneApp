@@ -16,7 +16,6 @@ abstract final class BrSlotStyle {
   static const mineCard = Color(0x47464C55);
   static const plainStroke = Color(0xFFDCE0E2);
   static const radius = 6.0;
-  static const myFrame = 'assets/images/avatars/frame_blue.webp';
   static const emptySeat = 'assets/images/avatars/seat_empty.webp';
 }
 
@@ -191,45 +190,10 @@ class BrSeat extends StatelessWidget {
   final bool tappable;
   final VoidCallback onTap;
 
-  Widget _framed(UserSummary player, double s, double dpr) => Stack(
-    key: const ValueKey('br-seat-framed'),
-    children: [
-      Positioned(
-        left: 4.6 * s,
-        top: 4.6 * s,
-        width: 20.9 * s,
-        height: 21.4 * s,
-        child: DecoratedBox(
-          position: DecorationPosition.foreground,
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment(0, -0.45),
-              colors: [Color(0x40000000), Color(0x00000000)],
-            ),
-          ),
-          child: Image.asset(AvatarArt.assetFor(player.avatar), fit: BoxFit.cover, cacheWidth: (21 * s * dpr).round()),
-        ),
-      ),
-      Positioned.fill(
-        child: Image.asset(BrSlotStyle.myFrame, fit: BoxFit.fill, cacheWidth: (30 * s * dpr).round()),
-      ),
-    ],
-  );
-
-  Widget _plain(UserSummary player, double s, double dpr) => Center(
-    key: const ValueKey('br-seat-plain'),
-    child: Container(
-      width: 24 * s,
-      height: 24 * s,
-      foregroundDecoration: BoxDecoration(border: Border.all(color: BrSlotStyle.plainStroke, width: 0.75)),
-      child: Image.asset(
-        AvatarArt.assetFor(player.avatar),
-        fit: BoxFit.cover,
-        filterQuality: FilterQuality.medium,
-        cacheWidth: (24 * s * dpr).round(),
-      ),
-    ),
+  /// Bare avatar: no frame or border, for me and everyone else alike.
+  Widget _avatar(UserSummary player, double s) => Center(
+    key: const ValueKey('br-seat-avatar'),
+    child: BareAvatar(avatarKey: player.avatar, name: player.name, size: 24 * s, radius: 4 * s),
   );
 
   @override
@@ -237,7 +201,6 @@ class BrSeat extends StatelessWidget {
     final s = scale;
     final box = Size(30 * s, 29.7 * s);
     final player = seat.player;
-    final dpr = MediaQuery.devicePixelRatioOf(context);
 
     Widget name(String text, Color color) => SizedBox(
       width: width,
@@ -259,15 +222,15 @@ class BrSeat extends StatelessWidget {
     if (seat.occupied && player != null) {
       return Semantics(
         button: true,
-        label: player.displayName,
+        label: player.name,
         excludeSemantics: true,
         child: GestureDetector(
           onTap: () => context.push('/player/${player.id}'),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              SizedBox.fromSize(size: box, child: isMe ? _framed(player, s, dpr) : _plain(player, s, dpr)),
-              name(player.displayName, isMe ? KzColors.blueSky : Colors.white),
+              SizedBox.fromSize(size: box, child: _avatar(player, s)),
+              name(player.name, isMe ? KzColors.blueSky : Colors.white),
             ],
           ),
         ),

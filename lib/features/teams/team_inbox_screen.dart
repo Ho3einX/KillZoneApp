@@ -65,7 +65,7 @@ class _TeamInboxScreenState extends ConsumerState<TeamInboxScreen> {
       context,
       title: 'پذیرش دعوت',
       message: inv.inviter != null
-          ? 'با پذیرش، در روم «${inv.roomName}» کنار ${inv.inviter!.displayName}${inv.slotNumber != null ? ' در تیم ${Fa.digits(inv.slotNumber!)}' : ''} می‌نشینید. $fee'
+          ? 'با پذیرش، در روم «${inv.roomName}» کنار ${inv.inviter!.name}${inv.slotNumber != null ? ' در تیم ${Fa.digits(inv.slotNumber!)}' : ''} می‌نشینید. $fee'
           : 'با پذیرش، در روم «${inv.roomName}»${inv.teamName != null ? ' همراه تیم ${inv.teamName}' : ''} ثبت‌نام می‌شوید. $fee',
       confirmLabel: 'پذیرش',
     );

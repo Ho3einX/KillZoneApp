@@ -164,7 +164,7 @@ class TeamCard extends StatelessWidget {
                   children: [
                     Text(team.name, style: KzText.headline, maxLines: 1, overflow: TextOverflow.ellipsis),
                     Text(
-                      '${teamSizeLabel(team.size)} · سرگروه: ${team.leader.displayName}',
+                      '${teamSizeLabel(team.size)} · سرگروه: ${team.leader.name}',
                       style: KzText.small,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,

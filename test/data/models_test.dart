@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:killzone/core/network/paginated.dart';
 import 'package:killzone/data/models/home.dart';
+import 'package:killzone/data/models/ranking.dart';
 import 'package:killzone/data/models/notification.dart';
 import 'package:killzone/data/models/room.dart';
 import 'package:killzone/data/models/team.dart';
@@ -118,7 +119,12 @@ void main() {
     final slot = slots.slots.single;
     expect(slot.occupiedCount, 1);
     expect(slot.teamName, 'Shadows');
-    expect(slot.seats.first.player?.displayName, 'Ali');
+    expect(slot.seats.first.player?.name, 'Ali');
+    final mine = slots.withPlayerName('u1', 'AliKZ');
+    expect(mine.slots.single.seats.first.player?.name, 'AliKZ');
+    expect(mine.slots.single.seats.first.player?.avatar, 'avatar_02');
+    expect(mine.slots.single.teamName, 'Shadows');
+    expect(identical(slots.withPlayerName('u1', '  '), slots), isTrue);
   });
 
   test('RoomResult merges participants with kill rows and placements', () {
@@ -146,7 +152,7 @@ void main() {
         {'user_id': 'b', 'display_name': 'Sara', 'slot_number': 2, 'absent': false},
       ],
     });
-    expect(result.players.first.displayName, 'Sara');
+    expect(result.players.first.name, 'Sara');
     expect(result.players.first.kills, 12);
     expect(result.placements.single.label, 'Sara');
   });
@@ -259,5 +265,60 @@ void main() {
     expect(home.availableRooms.rooms(), hasLength(2));
     expect(home.availableRooms.rooms(gameType: 'multiplayer'), hasLength(1));
     expect(home.latestDeposits.single.amount, 50000);
+  });
+
+  group('in-game name', () {
+    test('playerNameFrom prefers codm_username and falls back to display_name only when it is missing', () {
+      expect(playerNameFrom({'codm_username': 'Ghost', 'display_name': 'گوست'}), 'Ghost');
+      expect(playerNameFrom({'codm_username': '  ', 'display_name': 'Player 1'}), 'Player 1');
+      expect(playerNameFrom({'display_name': 'Player 1'}), 'Player 1');
+      expect(playerNameFrom(<String, Object?>{}), '');
+    });
+
+    test('player models read the in-game name wherever the payload has it', () {
+      final user = UserSummary.fromJson({
+        'id': 'u',
+        'display_name': 'D',
+        'codm_username': 'Ign',
+        'avatar': 'avatar_01',
+      });
+      expect(user.name, 'Ign');
+      final entry = LeaderboardEntry.fromJson({'id': 'u', 'display_name': 'D', 'codm_username': 'Ign', 'position': 1});
+      expect(entry.name, 'Ign');
+      final profile = PublicProfile.fromJson({'id': 'u', 'display_name': 'D', 'codm_username': 'Ign', 'avatar': ''});
+      expect(profile.name, 'Ign');
+      final member = TeamMember.fromJson({'id': 'u', 'display_name': 'D', 'codm_username': 'Ign', 'role': 'member'});
+      expect(member.name, 'Ign');
+      final home = HomeProfile.fromJson({'id': 'u', 'display_name': 'D', 'codm_username': 'Ign', 'score': 1});
+      expect(home.name, 'Ign');
+    });
+
+    test('my own leaderboard row takes my in-game name; other rows are untouched', () {
+      final mine = LeaderboardEntry.fromJson({'id': 'me', 'display_name': 'D', 'position': 4, 'score': 10});
+      final other = LeaderboardEntry.fromJson({'id': 'x', 'display_name': 'Other', 'position': 5});
+      expect(mine.withNameFor('me', 'MyIgn').name, 'MyIgn');
+      expect(mine.withNameFor('me', 'MyIgn').score, 10);
+      expect(identical(other.withNameFor('me', 'MyIgn'), other), isTrue);
+    });
+
+    test('result participants and placements use the in-game name when present', () {
+      final result = RoomResult.fromJson({
+        'room': {'id': 'r', 'display_name': 'BR | 1', 'status': 'completed', 'payout_model': 'placement'},
+        'result': {
+          'payload': {
+            'players': <Object?>[],
+            'placements': [
+              {'user_id': 'a', 'place': 1},
+            ],
+          },
+        },
+        'participants': [
+          {'user_id': 'a', 'display_name': 'Ali', 'codm_username': 'AliKZ', 'slot_number': 1},
+        ],
+      });
+      expect(result.players.single.name, 'AliKZ');
+      expect(result.placements.single.label, 'AliKZ');
+      expect(result.roomName, 'BR | 1');
+    });
   });
 }

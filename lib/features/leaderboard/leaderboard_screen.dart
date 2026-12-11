@@ -170,15 +170,17 @@ class _TierBoard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final board = ref.watch(tierLeaderboardProvider(tierId));
-    final myId = ref.watch(meProvider).value?.id;
+    final me = ref.watch(meProvider).value;
+    final myId = me?.id;
     return AsyncSliverBody<TierLeaderboard>(
       value: board,
       onRetry: () => ref.invalidate(tierLeaderboardProvider(tierId)),
       data: (b) {
-        final top = b.items.take(3).toList();
-        final rest = b.items.skip(3).toList();
+        final items = [for (final e in b.items) e.withNameFor(myId, me?.codmUsername)];
+        final top = items.take(3).toList();
+        final rest = items.skip(3).toList();
         return [
-          if (b.items.isEmpty)
+          if (items.isEmpty)
             const SliverToBoxAdapter(
               child: EmptyView(title: 'هنوز بازیکنی در این رده نیست', icon: KzIcons.users),
             )
@@ -322,7 +324,7 @@ class _PodiumStep extends StatelessWidget {
             children: [
               PlayerAvatar(
                 avatarKey: entry.avatar,
-                name: entry.displayName,
+                name: entry.name,
                 size: avatarSize,
                 ring: isMe ? KzColors.blueGradient : PodiumStyle.gradientFor(slot),
                 ringWidth: first ? 3 : 2.5,
@@ -333,7 +335,7 @@ class _PodiumStep extends StatelessWidget {
           ),
           SizedBox(height: isMe ? 12 : 8),
           Text(
-            entry.displayName,
+            entry.name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
@@ -504,12 +506,7 @@ class LeaderRow extends StatelessWidget {
         children: [
           _RankBadge(position: entry.position),
           const SizedBox(width: 10),
-          PlayerAvatar(
-            avatarKey: entry.avatar,
-            name: entry.displayName,
-            size: 40,
-            ring: isMe ? KzColors.blueGradient : null,
-          ),
+          PlayerAvatar(avatarKey: entry.avatar, name: entry.name, size: 40, ring: isMe ? KzColors.blueGradient : null),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -518,12 +515,7 @@ class LeaderRow extends StatelessWidget {
                 Row(
                   children: [
                     Flexible(
-                      child: Text(
-                        entry.displayName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: KzText.bodyStrong,
-                      ),
+                      child: Text(entry.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: KzText.bodyStrong),
                     ),
                     if (isMe) ...[const SizedBox(width: 6), const _MeTag()],
                   ],

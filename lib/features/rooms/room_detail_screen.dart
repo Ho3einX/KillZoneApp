@@ -17,6 +17,8 @@ import '../../ui/widgets/room_card.dart';
 import '../../ui/widgets/states.dart';
 import '../home/home_screen.dart';
 import 'room_providers.dart';
+import '../profile/profile_providers.dart';
+import '../../ui/player_name_text.dart';
 import '../../ui/icons.dart';
 
 class RoomDetailScreen extends ConsumerStatefulWidget {
@@ -43,12 +45,15 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
   }
 
   Future<void> _quickRegister(Room room) async {
+    final gameName = ref.read(meProvider).value?.codmUsername.trim() ?? '';
     final ok = await confirmAction(
       context,
       title: 'ثبت‌نام در ${room.displayName}',
-      message: room.isFree
-          ? 'این روم رایگان است. یک جایگاه خالی به‌صورت تصادفی برای شما رزرو می‌شود.'
-          : 'هزینهٔ ورود ${Fa.toman(room.entryFee)} از موجودی کیف پول شما کسر می‌شود و یک جایگاه خالی به‌صورت تصادفی برای شما رزرو می‌شود.',
+      message:
+          (room.isFree
+              ? 'این روم رایگان است. یک جایگاه خالی به‌صورت تصادفی برای شما رزرو می‌شود.'
+              : 'هزینهٔ ورود ${Fa.toman(room.entryFee)} از موجودی کیف پول شما کسر می‌شود و یک جایگاه خالی به‌صورت تصادفی برای شما رزرو می‌شود.') +
+          (gameName.isEmpty ? '' : '\n${GameNameText.joinAs(gameName)}'),
       confirmLabel: 'ثبت‌نام',
     );
     if (!ok || _busy || !mounted) return;
@@ -140,6 +145,7 @@ class _RoomDetailScreenState extends ConsumerState<RoomDetailScreen> {
                             const SizedBox(height: 10),
                             _RegistrationCard(
                               room: room,
+                              gameName: ref.watch(meProvider.select((v) => v.value?.codmUsername)),
                               busy: _busy,
                               onRegister: () => _quickRegister(room),
                               onLeave: () => _leave(room),
@@ -277,9 +283,18 @@ class _Tile extends StatelessWidget {
 }
 
 class _RegistrationCard extends StatelessWidget {
-  const _RegistrationCard({required this.room, required this.busy, required this.onRegister, required this.onLeave});
+  const _RegistrationCard({
+    required this.room,
+    required this.busy,
+    required this.onRegister,
+    required this.onLeave,
+    this.gameName,
+  });
 
   final Room room;
+
+  /// My in-game name: the name I am seated under.
+  final String? gameName;
   final bool busy;
   final VoidCallback onRegister;
   final VoidCallback onLeave;
@@ -301,6 +316,8 @@ class _RegistrationCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
+            if ((gameName ?? '').trim().isNotEmpty)
+              _KeyValue(key: const ValueKey('joined-game-name'), label: GameNameText.label, value: gameName!.trim()),
             _KeyValue(
               label: 'جایگاه',
               value: 'تیم ${Fa.digits(reg.slotNumber ?? 0)} · صندلی ${Fa.digits(reg.seatNumber ?? 0)}',
@@ -342,7 +359,7 @@ class _RegistrationCard extends StatelessWidget {
 }
 
 class _KeyValue extends StatelessWidget {
-  const _KeyValue({required this.label, required this.value, this.icon, this.color = KzColors.text});
+  const _KeyValue({super.key, required this.label, required this.value, this.icon, this.color = KzColors.text});
 
   final String label;
   final String value;

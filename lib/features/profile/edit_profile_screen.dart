@@ -8,6 +8,7 @@ import '../../core/format/persian.dart';
 import '../../core/network/api_exception.dart';
 import '../../data/models/user.dart';
 import '../../ui/theme.dart';
+import '../../ui/player_name_text.dart';
 import '../../ui/widgets/buttons.dart';
 import '../../ui/widgets/feedback.dart';
 import '../../ui/widgets/fields.dart';
@@ -60,10 +61,8 @@ class _EditForm extends ConsumerStatefulWidget {
 }
 
 class _EditFormState extends ConsumerState<_EditForm> {
-  late final TextEditingController _displayName = TextEditingController(text: widget.user.displayName);
   late final TextEditingController _username = TextEditingController(text: widget.user.codmUsername);
   late final TextEditingController _phone = TextEditingController(text: widget.user.phone);
-  final _displayFocus = FocusNode();
   final _usernameFocus = FocusNode();
   final _phoneFocus = FocusNode();
   late String _avatar = widget.user.avatar;
@@ -72,10 +71,10 @@ class _EditFormState extends ConsumerState<_EditForm> {
 
   @override
   void dispose() {
-    for (final c in [_displayName, _username, _phone]) {
+    for (final c in [_username, _phone]) {
       c.dispose();
     }
-    for (final f in [_displayFocus, _usernameFocus, _phoneFocus]) {
+    for (final f in [_usernameFocus, _phoneFocus]) {
       f.dispose();
     }
     super.dispose();
@@ -88,23 +87,20 @@ class _EditFormState extends ConsumerState<_EditForm> {
 
   Future<void> _save() async {
     if (_busy) return;
-    final display = _displayName.text.trim();
     final username = _username.text.trim();
     final phone = Fa.latinDigits(_phone.text.trim());
     final errors = {
-      'display_name': AuthValidators.name(display, 'نام نمایشی'),
-      'codm_username': AuthValidators.name(username, 'نام کاربری بازی'),
+      'codm_username': AuthValidators.name(username, GameNameText.label),
       'phone': AuthValidators.phone(phone),
     };
     if (errors.values.any((e) => e != null)) {
       setState(() => _errors = errors);
       return;
     }
-    final changedDisplay = display != widget.user.displayName ? display : null;
     final changedUsername = username != widget.user.codmUsername ? username : null;
     final changedPhone = phone != widget.user.phone ? phone : null;
     final avatarChanged = _avatar != widget.user.avatar;
-    if (changedDisplay == null && changedUsername == null && changedPhone == null && !avatarChanged) {
+    if (changedUsername == null && changedPhone == null && !avatarChanged) {
       context.pop();
       return;
     }
@@ -116,12 +112,8 @@ class _EditFormState extends ConsumerState<_EditForm> {
     final repo = ref.read(profileRepositoryProvider);
     try {
       String? message;
-      if (changedDisplay != null || changedUsername != null || changedPhone != null) {
-        message = (await repo.update(
-          displayName: changedDisplay,
-          codmUsername: changedUsername,
-          phone: changedPhone,
-        )).message;
+      if (changedUsername != null || changedPhone != null) {
+        message = (await repo.update(codmUsername: changedUsername, phone: changedPhone)).message;
       }
       if (avatarChanged) message = (await repo.setAvatar(_avatar)).message;
       ref.invalidate(meProvider);
@@ -158,20 +150,13 @@ class _EditFormState extends ConsumerState<_EditForm> {
         Center(child: Text('برای تغییر آواتار بزنید · از میان آواتارهای تأییدشده', style: KzText.caption)),
         const SizedBox(height: 22),
         KzTextField(
-          controller: _displayName,
-          focusNode: _displayFocus,
-          label: 'نام نمایشی',
-          errorText: _errors['display_name'],
-          maxLength: 32,
-          onSubmitted: (_) => _usernameFocus.requestFocus(),
-        ),
-        const SizedBox(height: 14),
-        KzTextField(
           controller: _username,
           focusNode: _usernameFocus,
-          label: 'نام کاربری بازی',
+          label: GameNameText.label,
+          hint: GameNameText.hint,
           errorText: _errors['codm_username'],
           maxLength: 32,
+          ltr: true,
           onSubmitted: (_) => _phoneFocus.requestFocus(),
         ),
         const SizedBox(height: 14),

@@ -8,6 +8,7 @@ import '../../core/format/persian.dart';
 import '../../data/models/misc.dart';
 import '../../data/models/ranking.dart';
 import '../../data/models/user.dart';
+import '../../ui/player_name_text.dart';
 import '../../ui/theme.dart';
 import '../../ui/widgets/buttons.dart';
 import '../../ui/widgets/chips.dart';
@@ -167,15 +168,11 @@ class _Hero extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      user.displayName,
+                      user.codmUsername,
+                      key: const ValueKey('profile-game-name'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: KzText.title.copyWith(fontSize: 24, fontWeight: FontWeight.w800),
-                    ),
-                    Text(
-                      '@${user.codmUsername}',
-                      textDirection: TextDirection.ltr,
-                      style: KzText.body.copyWith(color: KzColors.link),
                     ),
                     Text(Fa.digits(user.phone), style: KzText.caption),
                     const SizedBox(height: 4),
@@ -205,7 +202,7 @@ class _Hero extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: _MiniStat(label: 'نام کاربری بازی', value: user.codmUsername),
+                child: _MiniStat(label: GameNameText.label, value: user.codmUsername),
               ),
               const SizedBox(width: 8),
               Expanded(

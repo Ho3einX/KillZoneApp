@@ -4,7 +4,7 @@ import 'user.dart';
 class TeamMember {
   const TeamMember({
     required this.id,
-    required this.displayName,
+    required this.name,
     required this.avatar,
     required this.role,
     required this.roleLabel,
@@ -13,7 +13,7 @@ class TeamMember {
 
   factory TeamMember.fromJson(JsonMap json) => TeamMember(
     id: asString(json['id']),
-    displayName: asString(json['display_name']),
+    name: playerNameFrom(json),
     avatar: asString(json['avatar']),
     role: asString(json['role']),
     roleLabel: asString(json['role_label']),
@@ -21,7 +21,9 @@ class TeamMember {
   );
 
   final String id;
-  final String displayName;
+
+  /// In-game name; see [playerNameFrom].
+  final String name;
   final String avatar;
   final String role;
   final String roleLabel;

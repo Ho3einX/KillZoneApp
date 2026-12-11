@@ -177,7 +177,7 @@ class _PlayerRow extends StatelessWidget {
             width: 34,
             child: Text('#${Fa.digits(index)}', style: KzText.bodyStrong.copyWith(color: KzColors.textMuted)),
           ),
-          Expanded(child: Text(player.displayName, style: KzText.bodyStrong)),
+          Expanded(child: Text(player.name, style: KzText.bodyStrong)),
           if (player.absent) const StatusPill(label: 'غایب', color: KzColors.redLight),
           if (showKills && player.kills != null)
             Text('${Fa.digits(player.kills!)} کیل', style: KzText.small.copyWith(color: KzColors.text)),

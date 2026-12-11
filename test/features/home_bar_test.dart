@@ -85,15 +85,23 @@ void main() {
 
     testWidgets('is hidden for a player without a tier', (tester) async {
       await _pumpHome(tester, home: homeJson(noRank: true));
-      expect(find.text('Solo Player'), findsOneWidget);
+      expect(find.text('ParsaN'), findsOneWidget);
       expect(find.byType(HomeRankBadge), findsNothing);
       expect(find.byType(RankBadge), findsNothing);
       await _unmount(tester);
     });
 
+    testWidgets('names the player by their in-game name, never the display name', (tester) async {
+      await _pumpHome(tester);
+      expect(tester.widget<Text>(find.byKey(const ValueKey('home-game-name'))).data, 'ParsaN');
+      expect(find.text('Solo Player'), findsNothing);
+      expect(find.text('پارسا نوری'), findsNothing);
+      await _unmount(tester);
+    });
+
     testWidgets('is hidden when the rankings module is off', (tester) async {
       await _pumpHome(tester, rankingsOff: true);
-      expect(find.text('Solo Player'), findsOneWidget);
+      expect(find.text('ParsaN'), findsOneWidget);
       expect(find.byType(HomeRankBadge), findsNothing);
       await _unmount(tester);
     });

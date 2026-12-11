@@ -103,7 +103,7 @@ class _MatchHistoryScreenState extends ConsumerState<MatchHistoryScreen> {
                               children: [
                                 const Icon(KzIcons.flag, size: 18, color: KzColors.link),
                                 const SizedBox(width: 10),
-                                Expanded(child: Text(m.displayName, style: KzText.bodyStrong)),
+                                Expanded(child: Text(m.roomName, style: KzText.bodyStrong)),
                                 Text(Fa.dateTime(m.completedAt), style: KzText.caption),
                                 const SizedBox(width: 6),
                                 const DirectionalIcon(KzIcons.chevronRight, size: 16, color: KzColors.textMuted),

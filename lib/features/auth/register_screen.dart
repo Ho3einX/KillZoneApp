@@ -10,6 +10,7 @@ import '../../core/network/api_exception.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../ui/icons.dart';
 import '../../ui/theme.dart';
+import '../../ui/player_name_text.dart';
 import '../../ui/widgets/buttons.dart';
 import '../../ui/widgets/feedback.dart';
 import '../../ui/widgets/fields.dart';
@@ -24,14 +25,14 @@ enum ProfileStep { avatar, names, game, phone }
 extension on ProfileStep {
   String get title => switch (this) {
     ProfileStep.avatar => 'آواتارت را انتخاب کن',
-    ProfileStep.names => 'اسمت',
+    ProfileStep.names => GameNameText.stepTitle,
     ProfileStep.game => 'شناسهٔ بازی',
     ProfileStep.phone => 'شمارهٔ موبایل',
   };
 
   String get subtitle => switch (this) {
     ProfileStep.avatar => 'چهره‌ات در لابی‌ها، رتبه‌بندی و تیم‌ها. بعداً هم می‌توانی عوضش کنی.',
-    ProfileStep.names => 'نام نمایشی در KILLZONE دیده می‌شود و نام کاربری همان اسم داخل بازی است.',
+    ProfileStep.names => GameNameText.stepSubtitle,
     ProfileStep.game => 'UID حساب کالاف دیوتی موبایل برای ورود به روم‌ها و ثبت نتایج لازم است.',
     ProfileStep.phone => 'برای پشتیبانی و تسویهٔ جایزه‌ها؛ به کسی نمایش داده نمی‌شود.',
   };
@@ -45,11 +46,9 @@ class RegisterScreen extends ConsumerStatefulWidget {
 }
 
 class _RegisterScreenState extends ConsumerState<RegisterScreen> {
-  final _displayName = TextEditingController();
   final _username = TextEditingController();
   final _uid = TextEditingController();
   final _phone = TextEditingController();
-  final _displayFocus = FocusNode();
   final _usernameFocus = FocusNode();
   final _uidFocus = FocusNode();
   final _phoneFocus = FocusNode();
@@ -62,17 +61,17 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   @override
   void initState() {
     super.initState();
-    for (final c in [_displayName, _username, _uid, _phone]) {
+    for (final c in [_username, _uid, _phone]) {
       c.addListener(_onEdit);
     }
   }
 
   @override
   void dispose() {
-    for (final c in [_displayName, _username, _uid, _phone]) {
+    for (final c in [_username, _uid, _phone]) {
       c.dispose();
     }
-    for (final f in [_displayFocus, _usernameFocus, _uidFocus, _phoneFocus]) {
+    for (final f in [_usernameFocus, _uidFocus, _phoneFocus]) {
       f.dispose();
     }
     super.dispose();
@@ -84,8 +83,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   }
 
   String? _validate(String field) => switch (field) {
-    'display_name' => AuthValidators.name(_displayName.text, 'نام نمایشی'),
-    'codm_username' => AuthValidators.name(_username.text, 'نام کاربری بازی'),
+    'codm_username' => AuthValidators.name(_username.text, GameNameText.label),
     'codm_uid' => AuthValidators.codmUid(Fa.latinDigits(_uid.text)),
     'phone' => AuthValidators.phone(Fa.latinDigits(_phone.text)),
     _ => null,
@@ -95,7 +93,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       _serverErrors[field] ?? (_touched.contains(field) && _hasInput(field) ? _validate(field) : null);
 
   bool _hasInput(String field) => switch (field) {
-    'display_name' => _displayName.text.isNotEmpty,
     'codm_username' => _username.text.isNotEmpty,
     'codm_uid' => _uid.text.isNotEmpty,
     'phone' => _phone.text.isNotEmpty,
@@ -104,7 +101,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   List<String> _fieldsOf(ProfileStep step) => switch (step) {
     ProfileStep.avatar => const [],
-    ProfileStep.names => const ['display_name', 'codm_username'],
+    ProfileStep.names => const ['codm_username'],
     ProfileStep.game => const ['codm_uid'],
     ProfileStep.phone => const ['phone'],
   };
@@ -116,7 +113,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   FocusNode? _firstFocus(ProfileStep step) => switch (step) {
     ProfileStep.avatar => null,
-    ProfileStep.names => _displayFocus,
+    ProfileStep.names => _usernameFocus,
     ProfileStep.game => _uidFocus,
     ProfileStep.phone => _phoneFocus,
   };
@@ -162,7 +159,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   }
 
   FocusNode? _focusOf(String field) => switch (field) {
-    'display_name' => _displayFocus,
     'codm_username' => _usernameFocus,
     'codm_uid' => _uidFocus,
     'phone' => _phoneFocus,
@@ -187,7 +183,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               codmUid: Fa.latinDigits(_uid.text.trim()),
               codmUsername: _username.text.trim(),
               phone: Fa.latinDigits(_phone.text.trim()),
-              displayName: _displayName.text.trim(),
             ),
           );
       final avatar = _avatar;
@@ -210,6 +205,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         return;
       }
       final errors = {for (final key in e.fieldErrors.keys) key: e.fieldError(key)};
+      // display_name only mirrors the in-game name, so its errors belong there.
+      final mirrored = errors.remove('display_name');
+      if (mirrored != null) errors['codm_username'] ??= mirrored;
       setState(() => _serverErrors = errors);
       final first = ProfileStep.values.where((s) => _fieldsOf(s).any(errors.containsKey)).firstOrNull;
       if (first != null) {
@@ -313,25 +311,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     ],
     ProfileStep.names => [
       KzTextField(
-        controller: _displayName,
-        focusNode: _displayFocus,
-        label: 'نام نمایشی',
-        hint: 'Solo Player',
-        errorText: _errorFor('display_name'),
-        description: '${Fa.digits(_displayName.text.trim().length)} از ۳۲ نویسه',
-        maxLength: 32,
-        autofillHints: const [AutofillHints.nickname],
-        onChanged: (_) => _touched.add('display_name'),
-        onSubmitted: (_) => _usernameFocus.requestFocus(),
-      ),
-      const SizedBox(height: 16),
-      KzTextField(
         controller: _username,
         focusNode: _usernameFocus,
-        label: 'نام کاربری داخل بازی',
-        hint: 'SoloPlayer',
+        label: GameNameText.label,
+        hint: GameNameText.hint,
         errorText: _errorFor('codm_username'),
+        description: '${Fa.digits(_username.text.trim().length)} از ۳۲ نویسه',
         maxLength: 32,
+        autofillHints: const [AutofillHints.nickname],
         ltr: true,
         textInputAction: TextInputAction.next,
         onChanged: (_) => _touched.add('codm_username'),
@@ -373,13 +360,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         onSubmitted: (_) => _next(),
       ),
       const SizedBox(height: 18),
-      _Summary(
-        avatar: _avatar,
-        displayName: _displayName.text.trim(),
-        username: _username.text.trim(),
-        uid: Fa.latinDigits(_uid.text.trim()),
-        onEdit: _goTo,
-      ),
+      _Summary(avatar: _avatar, username: _username.text.trim(), uid: Fa.latinDigits(_uid.text.trim()), onEdit: _goTo),
     ],
   };
 }
@@ -481,16 +462,9 @@ class _Hint extends StatelessWidget {
 }
 
 class _Summary extends StatelessWidget {
-  const _Summary({
-    required this.avatar,
-    required this.displayName,
-    required this.username,
-    required this.uid,
-    required this.onEdit,
-  });
+  const _Summary({required this.avatar, required this.username, required this.uid, required this.onEdit});
 
   final String? avatar;
-  final String displayName;
   final String username;
   final String uid;
   final ValueChanged<ProfileStep> onEdit;
@@ -533,8 +507,7 @@ class _Summary extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          row('نام نمایشی', displayName, ProfileStep.names),
-          row('نام کاربری بازی', username, ProfileStep.names, ltr: true),
+          row(GameNameText.label, username, ProfileStep.names, ltr: true),
           row('UID', uid, ProfileStep.game, ltr: true),
         ],
       ),

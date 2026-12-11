@@ -1,4 +1,5 @@
 import '../../core/network/json.dart';
+import 'user.dart';
 
 class RankTier {
   const RankTier({
@@ -33,7 +34,7 @@ class RankTier {
 class LeaderboardEntry {
   const LeaderboardEntry({
     required this.id,
-    required this.displayName,
+    required this.name,
     required this.avatar,
     required this.position,
     this.score,
@@ -42,7 +43,7 @@ class LeaderboardEntry {
 
   factory LeaderboardEntry.fromJson(JsonMap json) => LeaderboardEntry(
     id: asString(json['id']),
-    displayName: asString(json['display_name']),
+    name: playerNameFrom(json),
     avatar: asString(json['avatar']),
     position: asInt(json['position'] ?? json['position_in_rank']),
     score: asIntOrNull(json['score']),
@@ -50,11 +51,22 @@ class LeaderboardEntry {
   );
 
   final String id;
-  final String displayName;
+
+  /// In-game name; see [playerNameFrom].
+  final String name;
   final String avatar;
   final int position;
   final int? score;
   final String? rankName;
+
+  /// This entry with [name] when it belongs to [userId]. Leaderboard rows
+  /// carry no `codm_username`, so the signed-in player's own row takes the
+  /// in-game name from their profile.
+  LeaderboardEntry withNameFor(String? userId, String? name) {
+    final n = name?.trim() ?? '';
+    if (userId == null || id != userId || n.isEmpty || n == this.name) return this;
+    return LeaderboardEntry(id: id, name: n, avatar: avatar, position: position, score: score, rankName: rankName);
+  }
 }
 
 class TierLeaderboard {

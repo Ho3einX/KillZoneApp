@@ -78,7 +78,7 @@ Future<(AsyncFakeAdapter, List<RequestOptions>)> _pump(
 void main() {
   setUpAll(loadKzFonts);
 
-  testWidgets('walks avatar, names, game id and phone with progress and live validation', (tester) async {
+  testWidgets('walks avatar, in-game name, game id and phone with progress and live validation', (tester) async {
     final (_, writes) = await _pump(tester);
 
     expect(find.text('۱ از ۴'), findsOneWidget);
@@ -91,18 +91,19 @@ void main() {
     await pumpFor(tester);
 
     expect(find.text('۲ از ۴'), findsOneWidget);
+    // Only the in-game name is asked for: no display-name field.
     final fields = find.byType(EditableText);
+    expect(fields, findsOneWidget);
+    expect(find.text('نام نمایشی'), findsNothing);
+    expect(find.text('نام درون بازی'), findsOneWidget);
     expect(tester.widget<EditableText>(fields.first).focusNode.hasFocus, isTrue);
-    await tester.enterText(fields.first, 'گ');
+    await tester.enterText(fields.first, 'G');
     await pumpFor(tester);
-    expect(find.text('نام نمایشی باید بین ۲ تا ۳۲ نویسه باشد.'), findsOneWidget);
+    expect(find.text('نام درون بازی باید بین ۲ تا ۳۲ نویسه باشد.'), findsOneWidget);
     expect(_enabled(tester, 'ادامه'), isFalse);
-    await tester.enterText(fields.first, 'گوست');
-    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.enterText(fields.first, 'Ghost');
     await pumpFor(tester);
-    expect(find.text('نام نمایشی باید بین ۲ تا ۳۲ نویسه باشد.'), findsNothing);
-    expect(tester.widget<EditableText>(fields.at(1)).focusNode.hasFocus, isTrue);
-    await tester.enterText(fields.at(1), 'Ghost');
+    expect(find.text('نام درون بازی باید بین ۲ تا ۳۲ نویسه باشد.'), findsNothing);
     await tester.testTextInput.receiveAction(TextInputAction.next);
     await pumpFor(tester);
 
@@ -117,6 +118,7 @@ void main() {
 
     expect(find.text('۴ از ۴'), findsOneWidget);
     expect(find.text('مرور پروفایل'), findsOneWidget);
+    expect(find.text('نام نمایشی'), findsNothing);
     await tester.enterText(find.byType(EditableText), '۰۹۱۲۳۴۵۶۷۸۹');
     await pumpFor(tester);
     await tester.tap(_button('ساخت حساب'));
@@ -125,7 +127,8 @@ void main() {
     expect(writes.map((w) => w.path.split('/').last).toList(), ['register', 'avatar']);
     final body = writes.first.data as Map<String, Object?>;
     expect(body['registration_token'], 'reg-token');
-    expect(body['display_name'], 'گوست');
+    // The backend still requires display_name at sign-up; it mirrors the in-game name.
+    expect(body['display_name'], 'Ghost');
     expect(body['codm_username'], 'Ghost');
     expect(body['codm_uid'], '6789012345');
     expect(body['phone'], '09123456789');
@@ -166,8 +169,7 @@ void main() {
     await pumpFor(tester);
     await tester.tap(_button('ادامه'));
     await pumpFor(tester);
-    await tester.enterText(find.byType(EditableText).first, 'گوست');
-    await tester.enterText(find.byType(EditableText).at(1), 'Ghost');
+    await tester.enterText(find.byType(EditableText), 'Ghost');
     await pumpFor(tester);
     await tester.tap(_button('ادامه'));
     await pumpFor(tester);
@@ -183,5 +185,40 @@ void main() {
     expect(writes.single.path, endsWith('/auth/register'));
     expect(find.text('۳ از ۴'), findsOneWidget);
     expect(find.text('این شناسهٔ بازی قبلاً ثبت شده است.'), findsOneWidget);
+  });
+
+  testWidgets('a server display_name error lands on the in-game name step', (tester) async {
+    await _pump(
+      tester,
+      onRegister: (_) async => jsonBody(
+        422,
+        failure(
+          'validation_failed',
+          'اطلاعات ارسال‌شده معتبر نیست.',
+          errors: {
+            'display_name': ['این نام مجاز نیست.'],
+          },
+        ),
+      ),
+    );
+    await tester.tap(find.byType(KzAvatar).first);
+    await pumpFor(tester);
+    await tester.tap(_button('ادامه'));
+    await pumpFor(tester);
+    await tester.enterText(find.byType(EditableText), 'Ghost');
+    await pumpFor(tester);
+    await tester.tap(_button('ادامه'));
+    await pumpFor(tester);
+    await tester.enterText(find.byType(EditableText), '6789012345');
+    await pumpFor(tester);
+    await tester.tap(_button('ادامه'));
+    await pumpFor(tester);
+    await tester.enterText(find.byType(EditableText), '09123456789');
+    await pumpFor(tester);
+    await tester.tap(_button('ساخت حساب'));
+    await pumpFor(tester, frames: 20);
+
+    expect(find.text('۲ از ۴'), findsOneWidget);
+    expect(find.text('این نام مجاز نیست.'), findsOneWidget);
   });
 }

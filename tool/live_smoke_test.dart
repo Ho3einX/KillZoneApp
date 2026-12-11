@@ -107,10 +107,9 @@ void main() {
               codmUid: '7${List.generate(11, (_) => rnd.nextInt(10)).join()}',
               codmUsername: 'smoke$stamp'.substring(0, 16),
               phone: '09$digits',
-              displayName: 'Smoke ${stamp % 100000}',
             ),
           ),
-          (me) => 'user ${me.displayName}',
+          (me) => 'user ${me.codmUsername}',
         );
       }
     }
@@ -123,7 +122,7 @@ void main() {
       if (fresh == null || fresh.refreshToken == before) throw StateError('refresh token not rotated');
       return fresh;
     }, (t) => 'rotated, session ${t.sessionId}');
-    await step('GET /me after refresh', profile.me, (me) => me.displayName);
+    await step('GET /me after refresh', profile.me, (me) => me.codmUsername);
     await step(
       'GET /rooms',
       () => rooms.rooms(const RoomFilter(), page: 1),

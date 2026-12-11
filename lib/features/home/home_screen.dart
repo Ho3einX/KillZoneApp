@@ -180,6 +180,8 @@ class _ProfilePanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final codmUid = ref.watch(meProvider.select((v) => v.value?.codmUid));
+    // The home payload has no in-game name; the profile (/me) does.
+    final gameName = ref.watch(meProvider.select((v) => v.value?.codmUsername));
     final profile = data.profile;
     final top = MediaQuery.paddingOf(context).top;
     final banners = data.banners.isNotEmpty;
@@ -212,7 +214,7 @@ class _ProfilePanel extends ConsumerWidget {
               foregroundPainter: const _DomeEdgePainter(),
               child: Padding(
                 padding: EdgeInsets.fromLTRB(24, top + 12, 24, banners ? 28 : 40),
-                child: _panelContent(context, ref, profile, codmUid),
+                child: _panelContent(context, ref, profile, codmUid, gameName),
               ),
             ),
           ),
@@ -221,7 +223,8 @@ class _ProfilePanel extends ConsumerWidget {
     );
   }
 
-  Widget _panelContent(BuildContext context, WidgetRef ref, HomeProfile profile, String? codmUid) {
+  Widget _panelContent(BuildContext context, WidgetRef ref, HomeProfile profile, String? codmUid, String? gameName) {
+    final name = (gameName ?? '').trim().isNotEmpty ? gameName!.trim() : profile.name;
     return Column(
       children: [
         LayoutBuilder(
@@ -242,7 +245,13 @@ class _ProfilePanel extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      Text(profile.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: KzText.headline),
+                      Text(
+                        name,
+                        key: const ValueKey('home-game-name'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: KzText.headline,
+                      ),
                       if (codmUid != null && codmUid.isNotEmpty)
                         GestureDetector(
                           onTap: () async {
@@ -597,7 +606,7 @@ class _DepositStrip extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${d.displayName} · ${Fa.toman(d.amount)}',
+                      '${d.name} · ${Fa.toman(d.amount)}',
                       textDirection: TextDirection.rtl,
                       style: KzText.small.copyWith(color: KzColors.gold, fontWeight: FontWeight.w700),
                     ),

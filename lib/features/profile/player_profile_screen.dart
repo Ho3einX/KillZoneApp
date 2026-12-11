@@ -55,9 +55,7 @@ class PlayerProfileScreen extends ConsumerWidget {
                                   children: [
                                     KzAvatar(avatarKey: p.avatar, size: 92, ringColor: KzColors.mint),
                                     const SizedBox(height: 10),
-                                    Text(p.displayName, style: KzText.title.copyWith(fontWeight: FontWeight.w800)),
-                                    if (p.codmUsername != null)
-                                      Text('${p.codmUsername}', textDirection: TextDirection.ltr, style: KzText.small),
+                                    Text(p.name, style: KzText.title.copyWith(fontWeight: FontWeight.w800)),
                                     const SizedBox(height: 10),
                                     Wrap(
                                       spacing: 8,
@@ -104,11 +102,7 @@ class PlayerProfileScreen extends ConsumerWidget {
                                     children: [
                                       Text('شناسه کاربری بازیکن', style: KzText.section),
                                       const Spacer(),
-                                      Text(
-                                        '${p.codmUid}',
-                                        textDirection: TextDirection.ltr,
-                                        style: KzText.small,
-                                      ),
+                                      Text('${p.codmUid}', textDirection: TextDirection.ltr, style: KzText.small),
                                     ],
                                   ),
                                 ),
@@ -127,7 +121,7 @@ class PlayerProfileScreen extends ConsumerWidget {
                                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                                       child: Row(
                                         children: [
-                                          Expanded(child: Text(m.displayName, style: KzText.bodyStrong)),
+                                          Expanded(child: Text(m.roomName, style: KzText.bodyStrong)),
                                           Text(Fa.date(m.completedAt), style: KzText.caption),
                                         ],
                                       ),

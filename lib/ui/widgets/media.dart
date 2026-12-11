@@ -102,6 +102,54 @@ class PlayerAvatar extends StatelessWidget {
   }
 }
 
+/// A bare avatar for rooms (lobby seats, participant and invitation lists):
+/// the avatar art clipped to a circle, or to a rounded square when [radius]
+/// is set, with the player's initials when the key is missing or unknown. It
+/// never draws a frame, border or ring.
+class BareAvatar extends StatelessWidget {
+  const BareAvatar({super.key, required this.avatarKey, required this.name, this.size = 40, this.radius});
+
+  final String? avatarKey;
+  final String name;
+  final double size;
+
+  /// Corner radius of a rounded-square clip; null clips to a circle.
+  final double? radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final asset = AvatarArt.tryAssetFor(avatarKey);
+    final fallback = Container(
+      key: const ValueKey('bare-avatar-initials'),
+      alignment: Alignment.center,
+      color: const Color(0xFF1B2F5C),
+      child: Text(
+        PlayerAvatar.initials(name),
+        textDirection: TextDirection.rtl,
+        maxLines: 1,
+        style: KzText.bodyStrong.copyWith(fontSize: size * 0.36, height: 1.1, fontWeight: FontWeight.w800),
+      ),
+    );
+    final face = SizedBox.square(
+      dimension: size,
+      child: asset == null
+          ? fallback
+          : Image.asset(
+              asset,
+              fit: BoxFit.cover,
+              filterQuality: FilterQuality.medium,
+              cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).round(),
+              semanticLabel: 'آواتار $name',
+              errorBuilder: (_, _, _) => fallback,
+            ),
+    );
+    final r = radius;
+    return r == null
+        ? ClipOval(key: const ValueKey('bare-avatar'), child: face)
+        : ClipRRect(key: const ValueKey('bare-avatar'), borderRadius: BorderRadius.circular(r), child: face);
+  }
+}
+
 class KzAvatar extends StatelessWidget {
   const KzAvatar({super.key, required this.avatarKey, this.size = 40, this.ring = true, this.ringColor});
 

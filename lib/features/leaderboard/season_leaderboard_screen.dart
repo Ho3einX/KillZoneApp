@@ -53,7 +53,8 @@ class _SeasonLeaderboardScreenState extends ConsumerState<SeasonLeaderboardScree
   @override
   Widget build(BuildContext context) {
     final season = _season;
-    final myId = ref.watch(meProvider).value?.id;
+    final me = ref.watch(meProvider).value;
+    final myId = me?.id;
     return KzScaffold(
       body: Column(
         children: [
@@ -77,7 +78,8 @@ class _SeasonLeaderboardScreenState extends ConsumerState<SeasonLeaderboardScree
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
                     separator: 8,
                     empty: const EmptyView(title: 'اطلاعاتی برای این فصل ثبت نشده است', icon: KzIcons.trophy),
-                    itemBuilder: (context, e, _) => LeaderRow(entry: e, isMe: myId != null && e.id == myId),
+                    itemBuilder: (context, e, _) =>
+                        LeaderRow(entry: e.withNameFor(myId, me?.codmUsername), isMe: myId != null && e.id == myId),
                   ),
                 ],
               ),

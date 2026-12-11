@@ -163,4 +163,33 @@ void main() {
     expect(find.descendant(of: me, matching: find.text('شما')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('rankings name players by in-game name: my row from my profile, others from codm_username', (
+    tester,
+  ) async {
+    await _pumpScreen(tester, '/leaderboard');
+    final me = find.byKey(const ValueKey('leader-row-$kzMyId'));
+    // The leaderboard payload has no codm_username; my own row uses my profile's.
+    expect(find.descendant(of: me, matching: find.text('ParsaN')), findsOneWidget);
+    expect(find.text('پارسا نوری'), findsNothing);
+
+    // When an entry carries codm_username, the podium and rows show it.
+    final withIgn = [
+      for (final e in tierEntries(4)) {...e, 'codm_username': 'IGN_${e['position']}'},
+    ].map(LeaderboardEntry.fromJson).toList();
+    await _pumpWidget(
+      tester,
+      Column(
+        children: [
+          Podium(entries: withIgn.take(3).toList()),
+          LeaderRow(entry: withIgn[3]),
+        ],
+      ),
+    );
+    for (final n in ['IGN_1', 'IGN_2', 'IGN_3', 'IGN_4']) {
+      expect(find.text(n), findsOneWidget);
+    }
+    expect(find.text('آرمان شکاری'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -174,6 +174,8 @@ class Room {
   }
 
   final String id;
+
+  /// The room's title (a room's `display_name`, not a player name).
   final String displayName;
   final int code;
   final String kind;
@@ -270,6 +272,36 @@ class RoomSlots {
   final String roomId;
   final bool movementLocked;
   final List<Slot> slots;
+
+  /// The same seating with [name] on every seat taken by [userId]. The seats
+  /// payload carries no `codm_username`, so the lobby uses this to show the
+  /// signed-in player's own in-game name from their profile.
+  RoomSlots withPlayerName(String? userId, String? name) {
+    final n = name?.trim() ?? '';
+    if (userId == null || n.isEmpty) return this;
+    return RoomSlots(
+      roomId: roomId,
+      movementLocked: movementLocked,
+      slots: [
+        for (final slot in slots)
+          Slot(
+            slotNumber: slot.slotNumber,
+            pendingInvitations: slot.pendingInvitations,
+            seats: [
+              for (final seat in slot.seats)
+                seat.player?.id == userId
+                    ? Seat(
+                        seatNumber: seat.seatNumber,
+                        occupied: seat.occupied,
+                        player: seat.player!.withName(n),
+                        registeredWithTeam: seat.registeredWithTeam,
+                      )
+                    : seat,
+            ],
+          ),
+      ],
+    );
+  }
 }
 
 class RegistrationResult {
@@ -347,7 +379,7 @@ class RoomInvitation {
   bool get isPending => status == 'pending';
   bool get isAccepted => status == 'accepted';
 
-  String get fromLabel => inviter?.displayName ?? teamName ?? 'KILLZONE';
+  String get fromLabel => inviter?.name ?? teamName ?? 'KILLZONE';
 }
 
 class ResultPlacement {
@@ -360,7 +392,7 @@ class ResultPlacement {
 class ResultPlayer {
   const ResultPlayer({
     required this.userId,
-    required this.displayName,
+    required this.name,
     this.kills,
     this.prize,
     this.slotNumber,
@@ -368,7 +400,9 @@ class ResultPlayer {
   });
 
   final String userId;
-  final String displayName;
+
+  /// In-game name; see [playerNameFrom].
+  final String name;
   final int? kills;
   final int? prize;
   final int? slotNumber;
@@ -401,11 +435,16 @@ class RoomResult {
       for (final p in asList(payload['players']).whereType<Map<Object?, Object?>>())
         asString(asMap(p)['user_id']): asMap(p),
     };
-    String nameOf(String id) => asString(participants[id]?['display_name'], '—');
+    String nameOf(String id) {
+      final p = participants[id];
+      final name = p == null ? '' : playerNameFrom(p);
+      return name.isEmpty ? '—' : name;
+    }
+
     String slotLabel(int slot) {
       final names = participants.entries
           .where((e) => asIntOrNull(e.value['slot_number']) == slot)
-          .map((e) => asString(e.value['display_name']))
+          .map((e) => playerNameFrom(e.value))
           .where((n) => n.isNotEmpty)
           .toList();
       return names.isEmpty ? 'جایگاه $slot' : names.join('، ');
@@ -416,7 +455,7 @@ class RoomResult {
             .map(
               (id) => ResultPlayer(
                 userId: id,
-                displayName: nameOf(id),
+                name: nameOf(id),
                 kills: asIntOrNull(rows[id]?['kills']),
                 prize: asIntOrNull(rows[id]?['prize']),
                 slotNumber: asIntOrNull(participants[id]?['slot_number']),

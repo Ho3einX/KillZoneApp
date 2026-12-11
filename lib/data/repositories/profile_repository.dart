@@ -11,11 +11,8 @@ class ProfileRepository {
 
   Future<Me> me() async => (await _api.get('/me', parse: (d) => Me.fromJson(asMap(d)))).data;
 
-  Future<ApiResponse<Me>> update({String? displayName, String? codmUsername, String? phone}) => _api.patch(
-    '/me',
-    body: {'display_name': ?displayName, 'codm_username': ?codmUsername, 'phone': ?phone},
-    parse: (d) => Me.fromJson(asMap(d)),
-  );
+  Future<ApiResponse<Me>> update({String? codmUsername, String? phone}) =>
+      _api.patch('/me', body: {'codm_username': ?codmUsername, 'phone': ?phone}, parse: (d) => Me.fromJson(asMap(d)));
 
   Future<ApiResponse<Me>> setAvatar(String avatar) =>
       _api.put('/me/avatar', body: {'avatar': avatar}, parse: (d) => Me.fromJson(asMap(d)));

@@ -26,6 +26,7 @@ import '../profile/profile_providers.dart';
 import 'room_providers.dart';
 import 'br_slot_grid.dart';
 import 'slot_teams_view.dart';
+import '../../ui/player_name_text.dart';
 import '../../ui/icons.dart';
 
 class LobbyScreen extends ConsumerStatefulWidget {
@@ -76,6 +77,12 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
     }
   }
 
+  /// The line on a join confirmation naming the in-game name I join with.
+  String _joinAsLine() {
+    final name = ref.read(meProvider).value?.codmUsername.trim() ?? '';
+    return name.isEmpty ? '' : '\n${GameNameText.joinAs(name)}';
+  }
+
   Future<void> _onSeat(Room room, RoomSlots slots, Slot slot, Seat seat) async {
     if (seat.occupied || _busy) return;
     final repo = ref.read(roomsRepositoryProvider);
@@ -95,9 +102,11 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
     final ok = await confirmAction(
       context,
       title: 'ثبت‌نام در این جایگاه',
-      message: room.isFree
-          ? 'تیم ${Fa.digits(slot.slotNumber)} · صندلی ${Fa.digits(seat.seatNumber)} برای شما رزرو می‌شود.'
-          : 'هزینه ورود ${Fa.toman(room.entryFee)} از کیف پول کسر و تیم ${Fa.digits(slot.slotNumber)} · صندلی ${Fa.digits(seat.seatNumber)} برای شما رزرو می‌شود.',
+      message:
+          (room.isFree
+              ? 'تیم ${Fa.digits(slot.slotNumber)} · صندلی ${Fa.digits(seat.seatNumber)} برای شما رزرو می‌شود.'
+              : 'هزینه ورود ${Fa.toman(room.entryFee)} از کیف پول کسر و تیم ${Fa.digits(slot.slotNumber)} · صندلی ${Fa.digits(seat.seatNumber)} برای شما رزرو می‌شود.') +
+          _joinAsLine(),
       confirmLabel: 'ثبت‌نام',
     );
     if (!ok) return;
@@ -159,9 +168,11 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
     final ok = await confirmAction(
       context,
       title: 'نشستن تصادفی',
-      message: room.isFree
-          ? 'یک صندلی خالی به‌صورت تصادفی برای شما انتخاب می‌شود.'
-          : 'هزینهٔ ورود ${Fa.toman(room.entryFee)} از کیف پول کسر و یک صندلی خالی به‌صورت تصادفی برای شما انتخاب می‌شود.',
+      message:
+          (room.isFree
+              ? 'یک صندلی خالی به‌صورت تصادفی برای شما انتخاب می‌شود.'
+              : 'هزینهٔ ورود ${Fa.toman(room.entryFee)} از کیف پول کسر و یک صندلی خالی به‌صورت تصادفی برای شما انتخاب می‌شود.') +
+          _joinAsLine(),
       confirmLabel: 'بنشین',
     );
     if (!ok) return;
@@ -207,8 +218,8 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
         : 'هزینهٔ ورود ${Fa.toman(room.entryFee)} از کیف پول شما کسر و همین حالا در تیم ${Fa.digits(slot.slotNumber)} می‌نشینید.';
     final ok = await confirmAction(
       context,
-      title: 'نشستن تیمی با ${invitee.displayName}',
-      message: '$seatLine ${invitee.displayName} پس از تأیید دعوت کنار شما می‌نشیند.',
+      title: 'نشستن تیمی با ${invitee.name}',
+      message: '$seatLine ${invitee.name} پس از تأیید دعوت کنار شما می‌نشیند.',
       confirmLabel: 'بنشین و دعوت کن',
     );
     if (!ok || !mounted) return;
@@ -230,7 +241,7 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
       seated = true;
       await repo.invitePlayer(room.id, teamId: target.teamId, userId: invitee.id, slot: slot.slotNumber);
       if (!mounted) return;
-      context.showSuccess('در تیم ${Fa.digits(slot.slotNumber)} نشستید. دعوت برای ${invitee.displayName} ارسال شد.');
+      context.showSuccess('در تیم ${Fa.digits(slot.slotNumber)} نشستید. دعوت برای ${invitee.name} ارسال شد.');
     } on ApiException catch (e) {
       if (e.code != 'idempotency_in_progress') _register.reset();
       if (!mounted) return;
@@ -305,33 +316,37 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
                       AsyncSliverBody<RoomSlots>(
                         value: slots,
                         onRetry: _reload,
-                        data: (s) => [
-                          if (s.slots.isEmpty)
-                            const SliverToBoxAdapter(
-                              child: EmptyView(title: 'جایگاهی تعریف نشده است', icon: KzIcons.layoutGrid),
-                            )
-                          else if (room.isBattleRoyale)
-                            SliverToBoxAdapter(
-                              child: BrSlotGrid(
-                                room: room,
-                                slots: s,
-                                myId: myId,
-                                onSeat: (slot, seat) => _onSeat(room, s, slot, seat),
+                        data: (raw) {
+                          // Seats carry no in-game name; show mine from my profile.
+                          final s = raw.withPlayerName(myId, me?.codmUsername);
+                          return [
+                            if (s.slots.isEmpty)
+                              const SliverToBoxAdapter(
+                                child: EmptyView(title: 'جایگاهی تعریف نشده است', icon: KzIcons.layoutGrid),
+                              )
+                            else if (room.isBattleRoyale)
+                              SliverToBoxAdapter(
+                                child: BrSlotGrid(
+                                  room: room,
+                                  slots: s,
+                                  myId: myId,
+                                  onSeat: (slot, seat) => _onSeat(room, s, slot, seat),
+                                ),
+                              )
+                            else
+                              SliverToBoxAdapter(
+                                child: SlotTeamsView(
+                                  room: room,
+                                  slots: s,
+                                  myId: myId,
+                                  onSeat: (slot, seat) => _onSeat(room, s, slot, seat),
+                                  onSitAsTeam: (slot) =>
+                                      _canSitAsTeam(room, s, slot, myId) ? () => _sitAsTeam(room, s, slot) : null,
+                                ),
                               ),
-                            )
-                          else
-                            SliverToBoxAdapter(
-                              child: SlotTeamsView(
-                                room: room,
-                                slots: s,
-                                myId: myId,
-                                onSeat: (slot, seat) => _onSeat(room, s, slot, seat),
-                                onSitAsTeam: (slot) =>
-                                    _canSitAsTeam(room, s, slot, myId) ? () => _sitAsTeam(room, s, slot) : null,
-                              ),
-                            ),
-                          SliverToBoxAdapter(child: _Legend(showReserved: !room.isBattleRoyale)),
-                        ],
+                            SliverToBoxAdapter(child: _Legend(showReserved: !room.isBattleRoyale)),
+                          ];
+                        },
                       ),
                     ],
                   ),
@@ -384,7 +399,7 @@ class _LobbyTopPanel extends StatelessWidget {
             children: [
               const KzBackButton(),
               const SizedBox(width: 10),
-              FramedAvatar(avatarKey: me?.avatar ?? '', size: 60),
+              BareAvatar(avatarKey: me?.avatar, name: me?.codmUsername ?? '', size: 44),
               const SizedBox(width: 6),
               Expanded(
                 child: Column(
@@ -392,7 +407,7 @@ class _LobbyTopPanel extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      me?.displayName ?? room?.displayName ?? 'لابی روم',
+                      (me?.codmUsername ?? '').isNotEmpty ? me!.codmUsername : room?.displayName ?? 'لابی روم',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: KzText.body.copyWith(fontSize: 15, height: 20 / 15, fontWeight: FontWeight.w500),
@@ -752,14 +767,14 @@ class SentInvitationsList extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(vertical: 5),
                 child: Row(
                   children: [
-                    KzAvatar(avatarKey: inv.invitee?.avatar ?? '', size: 32, ring: false),
+                    BareAvatar(avatarKey: inv.invitee?.avatar, name: inv.invitee?.name ?? '', size: 32),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            inv.invitee?.displayName ?? '',
+                            inv.invitee?.name ?? '',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: KzText.body.copyWith(fontWeight: FontWeight.w600),
@@ -844,7 +859,7 @@ class _SitAsTeamSheetState extends ConsumerState<SitAsTeamSheet> {
       setState(() => _error = 'نمی‌توانید خودتان را دعوت کنید.');
       return;
     }
-    Navigator.of(context).pop(SitAsTeamChoice.invite(UserSummary(id: id, displayName: 'بازیکن', avatar: '')));
+    Navigator.of(context).pop(SitAsTeamChoice.invite(UserSummary(id: id, name: 'بازیکن', avatar: '')));
   }
 
   @override
@@ -892,19 +907,19 @@ class _SitAsTeamSheetState extends ConsumerState<SitAsTeamSheet> {
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 onTap: () => Navigator.of(context).pop(
                   SitAsTeamChoice.invite(
-                    UserSummary(id: member.id, displayName: member.displayName, avatar: member.avatar),
+                    UserSummary(id: member.id, name: member.name, avatar: member.avatar),
                     teamId: team.id,
                   ),
                 ),
                 child: Row(
                   children: [
-                    KzAvatar(avatarKey: member.avatar, size: 36),
+                    BareAvatar(avatarKey: member.avatar, name: member.name, size: 36),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(member.displayName, style: KzText.bodyStrong),
+                          Text(member.name, style: KzText.bodyStrong),
                           Text(team.name, style: KzText.caption),
                         ],
                       ),

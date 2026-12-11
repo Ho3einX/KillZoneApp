@@ -2,6 +2,19 @@ import '../../core/network/json.dart';
 import 'ranking.dart';
 import 'misc.dart';
 
+/// The name shown for a player anywhere in the app: the in-game (CODM) name,
+/// `codm_username`. The app never shows the account's `display_name`.
+///
+/// Backend gap: some payloads carry only `id`, `display_name` and `avatar` for
+/// a player (home profile, top players, public deposits, tier and season
+/// leaderboards, room seats, room results, teams, invitations). There, and only
+/// there, `display_name` stands in until the API adds `codm_username`; as soon
+/// as a payload carries `codm_username`, it wins.
+String playerNameFrom(JsonMap json) {
+  final ign = asStringOrNull(json['codm_username'])?.trim() ?? '';
+  return ign.isNotEmpty ? ign : asString(json['display_name']).trim();
+}
+
 class Privacy {
   const Privacy({
     required this.showCodmUid,
@@ -77,7 +90,6 @@ class Me {
     required this.codmUid,
     required this.codmUsername,
     required this.phone,
-    required this.displayName,
     required this.avatar,
     required this.status,
     required this.statusLabel,
@@ -93,7 +105,6 @@ class Me {
     codmUid: asString(json['codm_uid']),
     codmUsername: asString(json['codm_username']),
     phone: asString(json['phone']),
-    displayName: asString(json['display_name']),
     avatar: asString(json['avatar']),
     status: asString(json['status']),
     statusLabel: asString(json['status_label']),
@@ -106,9 +117,10 @@ class Me {
   final String id;
   final String email;
   final String codmUid;
+
+  /// The in-game (CODM) name: the only name the app shows for the player.
   final String codmUsername;
   final String phone;
-  final String displayName;
   final String avatar;
   final String status;
   final String statusLabel;
@@ -119,39 +131,41 @@ class Me {
 }
 
 class UserSummary {
-  const UserSummary({required this.id, required this.displayName, required this.avatar});
+  const UserSummary({required this.id, required this.name, required this.avatar});
 
-  factory UserSummary.fromJson(JsonMap json) => UserSummary(
-    id: asString(json['id']),
-    displayName: asString(json['display_name']),
-    avatar: asString(json['avatar']),
-  );
+  factory UserSummary.fromJson(JsonMap json) =>
+      UserSummary(id: asString(json['id']), name: playerNameFrom(json), avatar: asString(json['avatar']));
 
   final String id;
-  final String displayName;
+
+  /// In-game name; see [playerNameFrom].
+  final String name;
   final String avatar;
+
+  UserSummary withName(String name) => UserSummary(id: id, name: name, avatar: avatar);
 }
 
 class RecentMatch {
-  const RecentMatch({required this.roomId, required this.displayName, required this.completedAt});
+  const RecentMatch({required this.roomId, required this.roomName, required this.completedAt});
 
   factory RecentMatch.fromJson(JsonMap json) => RecentMatch(
     roomId: asString(json['room_id']),
-    displayName: asString(json['display_name']),
+    roomName: asString(json['display_name']),
     completedAt: asDate(json['completed_at']),
   );
 
   final String roomId;
-  final String displayName;
+
+  /// The room's title (a room's `display_name`, not a player's).
+  final String roomName;
   final DateTime? completedAt;
 }
 
 class PublicProfile {
   const PublicProfile({
     required this.id,
-    required this.displayName,
+    required this.name,
     required this.avatar,
-    this.codmUsername,
     this.codmUid,
     this.score,
     this.joinedAt,
@@ -165,9 +179,8 @@ class PublicProfile {
     final matches = asMapOrNull(json['matches']);
     return PublicProfile(
       id: asString(json['id']),
-      displayName: asString(json['display_name']),
+      name: playerNameFrom(json),
       avatar: asString(json['avatar']),
-      codmUsername: asStringOrNull(json['codm_username']),
       codmUid: asStringOrNull(json['codm_uid']),
       score: asIntOrNull(json['score']),
       joinedAt: asDate(json['joined_at']),
@@ -179,9 +192,10 @@ class PublicProfile {
   }
 
   final String id;
-  final String displayName;
+
+  /// In-game name; see [playerNameFrom].
+  final String name;
   final String avatar;
-  final String? codmUsername;
   final String? codmUid;
   final int? score;
   final DateTime? joinedAt;

@@ -91,7 +91,7 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
             children: [
               KzAvatar(avatarKey: member.avatar, size: 44),
               const SizedBox(width: 12),
-              Expanded(child: Text(member.displayName, style: KzText.headline)),
+              Expanded(child: Text(member.name, style: KzText.headline)),
             ],
           ),
           const SizedBox(height: 14),
@@ -119,7 +119,7 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
         final ok = await confirmAction(
           context,
           title: 'انتقال سرگروهی',
-          message: '«${member.displayName}» سرگروه تیم ${team.name} می‌شود و شما عضو عادی خواهید شد.',
+          message: '«${member.name}» سرگروه تیم ${team.name} می‌شود و شما عضو عادی خواهید شد.',
           confirmLabel: 'انتقال',
         );
         if (ok) await _run('leader-${member.id}', () => _message(repo.transferLeader(_id, member.id)));
@@ -127,7 +127,7 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
         final ok = await confirmAction(
           context,
           title: 'حذف عضو',
-          message: '«${member.displayName}» از تیم ${team.name} حذف می‌شود.',
+          message: '«${member.name}» از تیم ${team.name} حذف می‌شود.',
           confirmLabel: 'حذف',
           destructive: true,
         );
@@ -313,7 +313,7 @@ class _TeamHero extends StatelessWidget {
             ],
           ),
           Text(
-            '${teamSizeLabel(team.size)} · سرگروه: ${team.leader.displayName}',
+            '${teamSizeLabel(team.size)} · سرگروه: ${team.leader.name}',
             style: KzText.small,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -417,12 +417,7 @@ class _MemberTile extends StatelessWidget {
                 Row(
                   children: [
                     Flexible(
-                      child: Text(
-                        member.displayName,
-                        style: KzText.bodyStrong,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      child: Text(member.name, style: KzText.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
                     ),
                     if (member.isLeader) ...[
                       const SizedBox(width: 6),
@@ -536,12 +531,7 @@ class _RequestTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      request.user.displayName,
-                      style: KzText.bodyStrong,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    Text(request.user.name, style: KzText.bodyStrong, maxLines: 1, overflow: TextOverflow.ellipsis),
                     Text(Fa.relative(request.createdAt), style: KzText.caption),
                   ],
                 ),

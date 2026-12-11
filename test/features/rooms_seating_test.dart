@@ -309,8 +309,10 @@ void main() {
     await pumpFor(tester, frames: 20);
     expect(find.text('نشستن تیمی · تیم ۱'), findsOneWidget);
     expect(find.text('Raven'), findsOneWidget);
-    expect(find.descendant(of: find.byType(SitAsTeamSheet), matching: find.text('Me')), findsNothing);
-    expect(find.text('Me'), findsOneWidget);
+    expect(find.descendant(of: find.byType(SitAsTeamSheet), matching: find.text('Ghost')), findsNothing);
+    // The lobby header names me by my in-game name, never my display name.
+    expect(find.text('Ghost'), findsWidgets);
+    expect(find.text('Me'), findsNothing);
 
     await tester.tap(find.text('Raven'));
     await pumpFor(tester, frames: 20);

@@ -366,29 +366,21 @@ class SlotSeat extends StatelessWidget {
     if (seat.occupied && player != null) {
       return Semantics(
         button: true,
-        label: player.displayName,
+        label: player.name,
         excludeSemantics: true,
         child: GestureDetector(
           onTap: () => context.push('/player/${player.id}'),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: size,
-                height: size,
-                foregroundDecoration: BoxDecoration(
-                  border: Border.all(color: isMe ? KzColors.blueSky : SlotTeamStyle.avatarStroke, width: isMe ? 2 : 1),
-                ),
-                child: Image.asset(
-                  AvatarArt.assetFor(player.avatar),
-                  width: size,
-                  height: size,
-                  fit: BoxFit.cover,
-                  filterQuality: FilterQuality.medium,
-                  cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).round(),
-                ),
+              BareAvatar(
+                key: const ValueKey('slot-seat-avatar'),
+                avatarKey: player.avatar,
+                name: player.name,
+                size: size,
+                radius: size * 0.16,
               ),
-              _label(player.displayName, isMe ? KzColors.blueSky : Colors.white),
+              _label(player.name, isMe ? KzColors.blueSky : Colors.white),
             ],
           ),
         ),
