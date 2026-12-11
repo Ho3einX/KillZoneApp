@@ -16,6 +16,7 @@ import '../../ui/widgets/glass.dart';
 import '../../ui/widgets/header.dart';
 import '../../ui/widgets/states.dart';
 import '../home/brand_bar.dart';
+import '../update/update_controller.dart';
 import '../../ui/icons.dart';
 
 final sessionsProvider = FutureProvider.autoDispose<SessionList>(
@@ -91,6 +92,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
+  Future<void> _checkForUpdate() async {
+    final controller = ref.read(updateControllerProvider.notifier);
+    await controller.checkForUpdate(manual: true);
+    if (!mounted) return;
+    final s = ref.read(updateControllerProvider);
+    if (s.phase == UpdatePhase.upToDate) context.showSuccess('شما آخرین نسخه را دارید.');
+    if (s.phase == UpdatePhase.failed && s.error != null) context.showError(s.error!);
+    if (s.phase == UpdatePhase.idle) context.showError('به‌روزرسانی درون‌برنامه‌ای فقط در اندروید در دسترس است.');
+  }
+
   Future<void> _logout() async {
     if (_loggingOut) return;
     final ok = await confirmAction(
@@ -128,6 +139,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final update = ref.watch(updateControllerProvider);
     final sessions = ref.watch(sessionsProvider);
     final restrictions = ref.watch(restrictionsProvider);
     final host = Uri.tryParse(AppConfig.normalizedBaseUrl)?.host ?? '';
@@ -172,9 +184,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       MenuItem(icon: KzIcons.shield, label: 'حریم خصوصی', onTap: () => context.push('/privacy')),
                       MenuItem(icon: KzIcons.lifeBuoy, label: 'پشتیبانی', onTap: () => context.push('/support')),
                       MenuItem(
+                        icon: KzIcons.refreshCw,
+                        label: 'بررسی به‌روزرسانی',
+                        badge: update.updateAvailable ? 1 : 0,
+                        trailing: switch (update.phase) {
+                          UpdatePhase.checking => 'در حال بررسی…',
+                          UpdatePhase.upToDate => 'به‌روز است',
+                          _ when update.updateAvailable => 'نسخهٔ ${Fa.digits(update.latest!.versionName)}',
+                          _ => null,
+                        },
+                        onTap: update.busy ? null : _checkForUpdate,
+                      ),
+                      MenuItem(
                         icon: KzIcons.circleQuestionMark,
                         label: 'دربارهٔ KILLZONE',
-                        trailing: Fa.digits(AppConfig.appVersion),
+                        trailing: Fa.digits(update.installed?.versionName ?? AppConfig.appVersion),
                         onTap: null,
                       ),
                     ],

@@ -3,6 +3,7 @@ import 'package:forui/forui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../ui/theme.dart';
+import '../features/update/update_gate.dart';
 import 'router.dart';
 
 class KillZoneApp extends ConsumerWidget {
@@ -28,7 +29,7 @@ class KillZoneApp extends ConsumerWidget {
         textDirection: TextDirection.rtl,
         child: FTheme(
           data: _foruiTheme,
-          child: FToaster(child: child ?? const SizedBox.shrink()),
+          child: FToaster(child: UpdateGate(child: child ?? const SizedBox.shrink())),
         ),
       ),
     );
