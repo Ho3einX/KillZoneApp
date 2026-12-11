@@ -31,6 +31,10 @@ class TeamsScreen extends ConsumerWidget {
   const TeamsScreen({super.key});
 
   Future<void> _create(BuildContext context, WidgetRef ref) async {
+    if (ref.read(myTeamsProvider).value?.isNotEmpty ?? false) {
+      context.showInfo('شما در یک تیم فعال عضو هستید. برای ساخت تیم جدید ابتدا تیم فعلی را حذف کنید یا از آن خارج شوید.');
+      return;
+    }
     final team = await showKzSheet<Team>(context, builder: (_) => const CreateTeamSheet());
     if (team == null || !context.mounted) return;
     ref.invalidate(myTeamsProvider);
