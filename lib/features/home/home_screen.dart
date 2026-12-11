@@ -28,6 +28,7 @@ import '../profile/profile_providers.dart';
 import '../ranks/rank_ladder.dart';
 import '../ranks/rank_widgets.dart';
 import 'brand_bar.dart';
+import 'quick_actions.dart';
 import '../../ui/icons.dart';
 
 final homeProvider = FutureProvider.autoDispose<HomeData>((ref) async {
@@ -77,6 +78,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             onRetry: () => ref.invalidate(homeProvider),
             data: (data) => [
               SliverToBoxAdapter(child: _ProfilePanel(data: data)),
+              const SliverToBoxAdapter(child: HomeQuickActions()),
               if (data.announcements.isNotEmpty) SliverToBoxAdapter(child: _Announcements(items: data.announcements)),
               const SliverToBoxAdapter(child: SectionTitle('روم‌های شما', dotColor: KzColors.mint)),
               SliverToBoxAdapter(
