@@ -9,6 +9,8 @@ import '../../ui/theme.dart';
 import '../../ui/widgets/glass.dart';
 import '../../ui/widgets/header.dart';
 import '../../ui/widgets/paged_list.dart';
+import '../../ui/widgets/rank_badge.dart';
+import '../../ui/widgets/stat_icon.dart';
 import '../../ui/widgets/states.dart';
 import 'profile_providers.dart';
 import 'profile_screen.dart';
@@ -73,17 +75,22 @@ class _MatchHistoryScreenState extends ConsumerState<MatchHistoryScreen> {
                       childAspectRatio: 1.05,
                       children: [
                         StatTile(
-                          icon: KzIcons.gamepad2,
+                          stat: KzStat.game,
                           label: 'بازی',
                           value: publicMe?.completedMatches == null ? '—' : Fa.number(publicMe!.completedMatches!),
                         ),
                         StatTile(
-                          icon: KzIcons.star,
+                          stat: KzStat.score,
                           label: 'امتیاز',
                           value: rank == null ? '—' : Fa.number(rank.score),
                           color: KzColors.gold,
                         ),
-                        StatTile(icon: KzIcons.trophy, label: 'رده', value: rank?.tier?.name ?? '—'),
+                        StatTile(
+                          stat: KzStat.rank,
+                          label: 'رده',
+                          value: rank?.tier?.name ?? '—',
+                          child: rank?.tier == null ? null : RankBadge(rank!.tier!, size: StatTile.valueHeight),
+                        ),
                       ],
                     ),
                   ),

@@ -10,6 +10,8 @@ import '../../ui/widgets/chips.dart';
 import '../../ui/widgets/glass.dart';
 import '../../ui/widgets/header.dart';
 import '../../ui/widgets/media.dart';
+import '../../ui/widgets/rank_badge.dart';
+import '../../ui/widgets/stat_icon.dart';
 import '../../ui/widgets/states.dart';
 import 'profile_providers.dart';
 import 'profile_screen.dart';
@@ -56,17 +58,19 @@ class PlayerProfileScreen extends ConsumerWidget {
                                     KzAvatar(avatarKey: p.avatar, size: 92, ringColor: KzColors.mint),
                                     const SizedBox(height: 10),
                                     Text(p.name, style: KzText.title.copyWith(fontWeight: FontWeight.w800)),
-                                    const SizedBox(height: 10),
-                                    Wrap(
-                                      spacing: 8,
-                                      runSpacing: 6,
-                                      alignment: WrapAlignment.center,
-                                      children: [
-                                        if (p.rank != null) StatusPill(label: p.rank!.name, color: KzColors.gold),
-                                        if (p.joinedAt != null)
-                                          StatusPill(label: 'عضویت ${Fa.date(p.joinedAt)}', color: KzColors.textMuted),
-                                      ],
-                                    ),
+                                    if (p.rank != null) ...[
+                                      const SizedBox(height: 2),
+                                      RankBadge(
+                                        p.rank!,
+                                        key: const ValueKey('player-rank-badge'),
+                                        size: 88,
+                                        glow: true,
+                                      ),
+                                    ],
+                                    if (p.joinedAt != null) ...[
+                                      const SizedBox(height: 4),
+                                      StatusPill(label: 'عضویت ${Fa.date(p.joinedAt)}', color: KzColors.textMuted),
+                                    ],
                                   ],
                                 ),
                               ),
@@ -75,7 +79,7 @@ class PlayerProfileScreen extends ConsumerWidget {
                                 children: [
                                   Expanded(
                                     child: StatTile(
-                                      icon: KzIcons.star,
+                                      stat: KzStat.score,
                                       label: 'امتیاز',
                                       value: p.score == null ? 'پنهان' : Fa.number(p.score!),
                                       color: KzColors.gold,
@@ -84,14 +88,19 @@ class PlayerProfileScreen extends ConsumerWidget {
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: StatTile(
-                                      icon: KzIcons.gamepad2,
+                                      stat: KzStat.game,
                                       label: 'بازی',
                                       value: p.completedMatches == null ? 'پنهان' : Fa.number(p.completedMatches!),
                                     ),
                                   ),
                                   const SizedBox(width: 8),
                                   Expanded(
-                                    child: StatTile(icon: KzIcons.trophy, label: 'رده', value: p.rank?.name ?? 'پنهان'),
+                                    child: StatTile(
+                                      stat: KzStat.rank,
+                                      label: 'رده',
+                                      value: p.rank?.name ?? 'پنهان',
+                                      child: p.rank == null ? null : RankBadge(p.rank!, size: StatTile.valueHeight),
+                                    ),
                                   ),
                                 ],
                               ),
