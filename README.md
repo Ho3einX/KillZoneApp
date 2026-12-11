@@ -17,6 +17,7 @@ The whole interface is Persian and right-to-left. Every screen is backed by the 
 - [Tests](#tests)
 - [Sign-in flow](#sign-in-flow)
 - [Seating and team invitations](#seating-and-team-invitations)
+- [Deep links](#deep-links)
 - [Release build and signing](#release-build-and-signing)
 - [Security hardening](#security-hardening)
 - [Asset organization](#asset-organization)
@@ -194,6 +195,12 @@ It requests an OTP, reads the six-digit code from the mail catcher's `.eml` file
 - **Sit as a team** (multiplayer rooms only; Battle Royale rooms have no team seating, reserved seats or full-team status) on a slot with at least two free seats (one when the player already sits there): the player picks one invitee, a member of one of their teams or any player by player ID, takes a seat in that slot and sends `POST /rooms/{id}/invitations`. The invitee sees the invitation with the inviter's name in the invitation inbox and accepts or rejects it there; accepting seats them in the same slot.
 - **Invite a teammate next to me** on the "my status" card does the same for the player's current slot in multiplayer rooms.
 - A team leader can still register the whole team into an empty slot (`POST /rooms/{id}/team-registrations`).
+
+## Deep links
+
+Links open the app on a screen, for example `killzone://room/42` (a room), `killzone://room/42/lobby` (its lobby) or `killzone://settings`. The same paths work as Android App Links under `https://killzone.ir/app/...`, which open the app when it is installed and the website otherwise. A link that arrives before sign-in opens right after it. Only an allowlist of screens can be reached; sign-in screens and query strings never come from a link.
+
+The full path list, the `assetlinks.json` the website must serve for App Links, and `adb` commands for testing are in [docs/DEEP_LINKS.md](docs/DEEP_LINKS.md).
 
 ## Release build and signing
 

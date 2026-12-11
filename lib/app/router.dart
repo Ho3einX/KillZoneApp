@@ -39,8 +39,11 @@ import 'session.dart';
 
 final rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
-const _publicPaths = {'/login', '/otp', '/register'};
-const _bootPaths = {'/splash'};
+/// Sign-in screens, shown only while signed out.
+const publicPaths = {'/login', '/otp', '/register'};
+
+/// Boot screens, shown while the session is starting.
+const bootPaths = {'/splash'};
 
 String? sessionRedirect(SessionStatus status, String location) {
   final path = Uri.parse(location).path;
@@ -49,11 +52,11 @@ String? sessionRedirect(SessionStatus status, String location) {
     case SessionStatus.offline:
     case SessionStatus.misconfigured:
     case SessionStatus.maintenance:
-      return _bootPaths.contains(path) ? null : '/splash';
+      return bootPaths.contains(path) ? null : '/splash';
     case SessionStatus.unauthenticated:
-      return _publicPaths.contains(path) ? null : '/login';
+      return publicPaths.contains(path) ? null : '/login';
     case SessionStatus.authenticated:
-      return _publicPaths.contains(path) || _bootPaths.contains(path) ? '/home' : null;
+      return publicPaths.contains(path) || bootPaths.contains(path) ? '/home' : null;
   }
 }
 
